@@ -24,20 +24,20 @@ export default {
     '{n} balls': { one: '{n} balle', other: '{n} balles' },
     'Drag to reorder': 'Glisser pour réordonner',
 
-    // --- Built-in collections and Nova drills (R = revers, C = coup droit) ---
+    // --- Built-in collections and Nova drills (R = revers, CD = coup droit) ---
     'Basic': 'Basique',
     'Combined': 'Combiné',
     'Complex': 'Complexe',
     'Imported drills': 'Exercices importés',
     'Last played drills': 'Derniers joués',
-    'Push(B)': 'Pouss(R)',
-    'Push(F)': 'Pouss(C)',
-    'Drive(B)': 'Drive(R)',
-    'Drive(F)': 'Drive(C)',
-    'Loop(B)': 'Top(R)',
-    'Loop(F)': 'Top(C)',
-    'Random Drive': 'Drive aléatoire',
-    '23 Random Drive': '23 Drive aléatoire',
+    'Push(B)': 'Coupé(R)',
+    'Push(F)': 'Coupé(CD)',
+    'Drive(B)': 'À plat(R)',
+    'Drive(F)': 'À plat(CD)',
+    'Loop(B)': 'Topé(R)',
+    'Loop(F)': 'Topé(CD)',
+    'Random Drive': 'À plat aléatoire',
+    '23 Random Drive': '23 À plat aléatoire',
     'All Random': 'Tout aléatoire',
 
     // --- Collection ---

@@ -436,6 +436,8 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
     overflow: hidden; 
     text-overflow: ellipsis; 
 }
+/* Nova drill names can be longer in other languages: second line instead of cutting off a stroke */
+.btn-drill:not([data-key^="cust_"]):not(.recent) > span { white-space: normal; }
 
 /* Random Badge (Right side now) */
 .mark-random { 

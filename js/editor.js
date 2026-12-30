@@ -471,7 +471,7 @@ function renderSaveAsList() {
 // Suggested name for "Save As": the current drill name plus a free number ("Spin Loop" -> "Spin Loop 1")
 function suggestCopyName() {
     const el = document.getElementById('editor-drill-name');
-    let base = stripNameChars(el ? el.textContent : '').trim().replace(/ \d+$/, '');
+    let base = stripNameChars((el ? el.textContent : '').replace(/\s/g, ' ')).trim().replace(/ \d+$/, '');
     if (!base) base = tr('New Drill');
     const used = new Set();
     Object.values(userCustomDrills).forEach(list => list.forEach(d => used.add(d.name.toLowerCase())));
