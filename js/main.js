@@ -45,7 +45,7 @@ import {
 } from './ui.js';
 
 import { showToast, unlockAudio } from './utils.js';
-import { initScreens, renderAll, chooseLevel, chooseMode, commitRunInputs } from './screens.js';
+import { initScreens, renderAll, fillSettings, chooseLevel, chooseMode, commitRunInputs } from './screens.js';
 
 import { 
     startDrillSequence, 
@@ -61,7 +61,7 @@ import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
 import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt, setMqttRemote, setMqttReport, sendTestReport, mqttRemoteOn, mqttReportOn } from './mqtt.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
-import { initLanguage, tr } from './i18n.js';
+import { initLanguage, setLanguage, LANGUAGES, language, tr } from './i18n.js';
 
 // --- Initialization ---
 
@@ -71,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initScreens();
     updateStatsUI();
     setupEventListeners();
+    setupLanguageChoice();
     initRemote();
     initMqtt();
     showGoalValue();
@@ -134,6 +135,19 @@ function setupEventListeners() {
     });
 }
 
+// Settings -> Language: lists every language of js/i18n.js
+function setupLanguageChoice() {
+    const select = document.getElementById('language-select');
+    Object.entries(LANGUAGES).forEach(([code, { name }]) => select.add(new Option(name, code, false, code === language)));
+    // index.html is translated already: redraw what the code has written
+    document.addEventListener('language-changed', () => {
+        renderAll();
+        updateDrillButtonStates();
+        updateStatsUI();
+        fillSettings();
+    });
+}
+
 // --- Window Binding for HTML Compatibility ---
 
 
@@ -194,6 +208,7 @@ window.goalTyped = (el) => {
 // When the field is left: tidy the value (007 -> 7, 0 -> empty)
 window.goalDone = () => showGoalValue();
 window.setTheme = setTheme;
+window.setLanguage = setLanguage;
 
 window.setLevel = (lvl) => chooseLevel(lvl);
 window.setMode = (mode) => chooseMode(mode);

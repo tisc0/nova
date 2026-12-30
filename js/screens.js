@@ -198,7 +198,7 @@ window.performDeleteCollection = () => {
 
 // --- Settings screen (opened with the ☰ button on the home screen) ---
 
-export function openSettings(push = true) {
+export function fillSettings() {
     $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
     $('countdown-value').textContent = countdownSeconds;
     $('recent-max-value').textContent = getRecentMax() || tr('Off');
@@ -209,6 +209,10 @@ export function openSettings(push = true) {
     try { testReps = localStorage.getItem(KEYS.testReps) === '1'; } catch (e) { /* off */ }
     $('switch-testreps').classList.toggle('on', testReps);
     markActiveTheme();
+}
+
+export function openSettings(push = true) {
+    fillSettings();
     show('settings');
     if (push) history.pushState({ settings: true }, '');
 }

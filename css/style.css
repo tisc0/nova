@@ -1338,6 +1338,11 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
     -webkit-user-select: text; user-select: text;
 }
 .set-item:has(.goal-input) { padding-top: 6px; padding-bottom: 6px; }
+.set-select {
+    height: 40px; margin-left: 12px; padding: 0 10px; font: inherit; font-weight: 700;
+    color: var(--text); background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; outline: none;
+}
+.set-item:has(.set-select) { padding-top: 6px; padding-bottom: 6px; }
 .goal-input:focus { border-color: var(--primary); }
 .goal-input::placeholder { color: var(--text-light); font-weight: 600; opacity: 0.6; }
 

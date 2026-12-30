@@ -9,9 +9,11 @@
 // - index.html is translated by itself. A sentence with tags inside needs data-i18n on its element, so that it
 //   is translated as a whole; translate="no" keeps a text as it is.
 import { KEYS } from './constants.js';
+import fr from './lang/fr.js';
 
 export const LANGUAGES = {
-    en: { name: 'English', texts: null }
+    en: { name: 'English', texts: null },
+    fr: { name: 'Français', texts: fr }
 };
 
 export let language = 'en';
@@ -72,7 +74,8 @@ export function trn(n, one, other, params) {
 }
 
 // --- Texts of index.html ---
-// The English originals are collected once, so the language can be changed at any time.
+// The English originals are collected once at the start, before the code writes anything into the page (names of
+// own drills must not be translated). So the language can be changed at any time.
 let pageTexts = null;   // [{ text, show(translation) }]
 
 function collectPageTexts() {
@@ -98,9 +101,6 @@ function collectPageTexts() {
 }
 
 function translatePage() {
-    if (!pageTexts) {
-        if (language === 'en') return;   // the page is English already
-        pageTexts = collectPageTexts();
-    }
+    if (!pageTexts) pageTexts = collectPageTexts();
     pageTexts.forEach(({ text, show }) => show(tr(text)));
 }

@@ -30,6 +30,8 @@ const APP_SHELL = [
     './js/stats.js',
     './js/remote.js',
     './js/mqtt.js',
+    './js/i18n.js',
+    './js/lang/fr.js',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-maskable-192.png',

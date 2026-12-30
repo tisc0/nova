@@ -245,6 +245,11 @@ export function initMqtt() {
         if (document.visibilityState === 'visible' && cfg.on && (!ws || ws.readyState > 1)) connect();
     });
     document.addEventListener('connection-changed', onRobotConnection);
+    // The status line keeps its text until the next event: write it again in the new language
+    document.addEventListener('language-changed', () => {
+        lastMsg = '';
+        if (status.state === 'connected') setStatus('connected', tr('Connected'), idleText()); else connect();
+    });
     // The page was closed during a session: report it now (it is sent once the broker is reached)
     if (cfg.on && cfg.report && loadOpen() && !bleState.isConnected) finishSession();
     if (cfg.on) connect();
