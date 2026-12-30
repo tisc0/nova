@@ -112,6 +112,7 @@ export const KEYS = {
     defaults: 'nova3_defaults',
     stats: 'nova3_stats',
     theme: 'nova3_theme',
+    language: 'nova3_language',
     countdown: 'nova3_countdown',
     goal: 'nova3_goal',
     testReps: 'nova3_test_reps',
