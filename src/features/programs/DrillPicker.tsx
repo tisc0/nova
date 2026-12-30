@@ -5,7 +5,7 @@ import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { displayName } from '../../domain/names';
 import { useT } from '../../i18n';
 import { ChevronIcon, StarIcon } from '../../ui/icons';
-import { DrillPreview } from '../home/DrillPreview';
+import { DrillPreview, PreviewLegend } from '../home/DrillPreview';
 import { folderDisplayName } from '../home/folderName';
 import { FAVORITES_ID } from '../home/virtualFolders';
 
@@ -59,6 +59,7 @@ export function DrillPicker({ onDone, single }: { onDone(ids: string[]): void; s
             placeholder={t('searchDrills')}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <PreviewLegend />
         </div>
         <div className="picker-list">
           {groups.map((g) => {

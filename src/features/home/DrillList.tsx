@@ -21,7 +21,7 @@ import { GripIcon, MoreIcon, PlusIcon } from '../../ui/icons';
 import { vibrate } from '../../platform';
 import { useSwipeActions } from '../../ui/useSwipeActions';
 import { createDrillFlow, drillActions } from './drillActions';
-import { DrillPreview } from './DrillPreview';
+import { DrillPreview, PreviewLegend } from './DrillPreview';
 import { drillIdsFor, isVirtual } from './virtualFolders';
 import { matchesSearch } from './search';
 import { folderDisplayName } from './folderName';
@@ -71,6 +71,7 @@ export function DrillList() {
         </div>
       )}
       {searching && <div className="section-label">{t('searchResults', { n: ids.length })}</div>}
+      {ids.length > 0 && <PreviewLegend />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <div className="drill-list">

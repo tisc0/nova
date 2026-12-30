@@ -1,6 +1,7 @@
 import { useApp } from '../../app/store';
 import { landing, spreadOut } from '../../domain/tableView';
 import type { Step } from '../../domain/types';
+import { useT } from '../../i18n';
 
 /**
  * Mini map of the player's half seen from above (net at the top): one dot per ball where it lands,
@@ -64,5 +65,18 @@ export function DrillPreview({
         );
       })}
     </svg>
+  );
+}
+
+/** What the colors of the mini maps mean: the spin of the ball the robot sends, not the stroke to play. */
+export function PreviewLegend() {
+  const t = useT();
+  return (
+    <div className="preview-legend">
+      {t('legendTitle')}
+      <span className="top">{t('legendTop')}</span>
+      <span className="back">{t('legendBack')}</span>
+      <span className="off">{t('legendOff')}</span>
+    </div>
   );
 }

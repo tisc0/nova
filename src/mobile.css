@@ -161,6 +161,32 @@
 .drill-preview {
   flex-shrink: 0;
 }
+.preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 4px 0;
+  font-size: 0.75rem;
+  color: var(--text-light);
+}
+.preview-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--text-light);
+}
+.preview-legend .top::before {
+  background: var(--top);
+}
+.preview-legend .back::before {
+  background: var(--danger);
+}
+.preview-legend .off::before {
+  opacity: 0.4;
+}
 .drill-preview .table {
   fill: var(--card);
   stroke: var(--border);
