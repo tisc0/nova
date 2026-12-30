@@ -13,7 +13,7 @@ export interface SharedImport {
 }
 
 function addDrill(lib: Library, folderId: string, d: SharedDrill): { lib: Library; id: string } {
-  const created = createDrill(lib, folderId, cleanName(d.name) ?? 'Drill', d.levels[0], d.shuffle);
+  const created = createDrill(lib, folderId, cleanName(d.name) ?? 'Drill', d.levels[0], d.shuffle, d.head);
   // Shared drills keep all their levels.
   return {
     lib: saveDrill(created.lib, { ...created.lib.drills[created.id]!, levels: d.levels }),

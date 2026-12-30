@@ -11,6 +11,7 @@ type Pending =
   | {
       kind: 'confirm';
       title?: string;
+      picture?: ReactNode;
       message: string;
       confirmLabel?: string;
       danger?: boolean;
@@ -45,6 +46,7 @@ function pop() {
 
 export function confirmDialog(opts: {
   title?: string;
+  picture?: ReactNode;
   message: string;
   confirmLabel?: string;
   danger?: boolean;
@@ -84,6 +86,7 @@ function ConfirmView({ d }: { d: Extract<Pending, { kind: 'confirm' }> }) {
     <div className="overlay" onClick={() => answer(false)}>
       <div className="modal" role="alertdialog" aria-modal onClick={(e) => e.stopPropagation()}>
         {d.title && <h2>{d.title}</h2>}
+        {d.picture && <div className="modal-picture">{d.picture}</div>}
         <p>{d.message}</p>
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={() => answer(false)}>

@@ -1,3 +1,4 @@
+import type { Head } from './head';
 import type { Rotation } from '../protocol/physics';
 
 /** One ball as the user edits it. */
@@ -54,6 +55,8 @@ export interface Drill {
   builtIn: boolean;
   /** Play the steps in random order. */
   shuffle: boolean;
+  /** Position of the robot head for the whole drill (absent = upright, no sidespin). */
+  head?: Head;
   /** One entry = same sequence for every level; three entries = one sequence per level. */
   levels: Step[][];
   updatedAt: string;

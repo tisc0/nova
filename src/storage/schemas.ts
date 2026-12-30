@@ -22,11 +22,14 @@ export const stepSchema = z.object({
   variants: z.array(ballSchema).min(1),
 });
 
+export const headSchema = z.union([z.literal(0), z.literal(45), z.literal(-45), z.literal(90)]);
+
 export const drillSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(80),
   builtIn: z.boolean(),
   shuffle: z.boolean(),
+  head: headSchema.optional(),
   levels: z.array(z.array(stepSchema)).min(1).max(3),
   updatedAt: z.string(),
 });

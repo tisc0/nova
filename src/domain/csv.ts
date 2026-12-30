@@ -1,3 +1,4 @@
+import { HEADS, type Head } from './head';
 import { ballFromWire } from './ball';
 import { FACTORY_RAW } from './defaults';
 import { maxSpinFor, type Rotation } from '../protocol/physics';
@@ -7,21 +8,21 @@ import type { Ball, Drill, Folder, Step } from './types';
 
 /**
  * CSV import/export, compatible with the original app:
- *   Set;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps[;Scatter;Active;Shuffle]
- * The three last columns are additions of this version (ignored by the original app).
+ *   Set;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps[;Scatter;Active;Shuffle;Head]
+ * The four last columns are additions of this version (ignored by the original app).
  * The very first format (Set;Ball;Name;Top;Bottom;Height;Drop;Freq;Reps, raw robot values) is also read.
  *
  * Set: Basic / Combined / Complex (factory drills, name ends with "(Lvl n)"), A / B / C (Custom A–C),
  * or the name of another folder.
  */
-export const CSV_HEADER = 'Set;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps;Scatter;Active;Shuffle';
+export const CSV_HEADER = 'Set;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps;Scatter;Active;Shuffle;Head';
 
 const CUSTOM_LETTERS: Record<string, string> = { 'custom-a': 'A', 'custom-b': 'B', 'custom-c': 'C' };
 const FACTORY_SETS: Record<string, string> = { basic: 'Basic', combined: 'Combined', complex: 'Complex' };
 
 export function exportCsv(lib: Library): string {
   const rows = [CSV_HEADER];
-  const push = (set: string, name: string, steps: Step[], shuffle: boolean) => {
+  const push = (set: string, name: string, steps: Step[], { shuffle, head = 0 }: Drill) => {
     steps.forEach((step, i) => {
       for (const b of step.variants) {
         rows.push(
@@ -39,6 +40,7 @@ export function exportCsv(lib: Library): string {
             step.scatter,
             step.active ? 1 : 0,
             shuffle ? 1 : 0,
+            head,
           ].join(';'),
         );
       }
@@ -50,11 +52,9 @@ export function exportCsv(lib: Library): string {
       const d = lib.drills[id];
       if (!d) continue;
       if (d.levels.length > 1) {
-        d.levels.forEach(
-          (steps, li) => steps.length && push(set, `${d.name} (Lvl ${li + 1})`, steps, d.shuffle),
-        );
+        d.levels.forEach((steps, li) => steps.length && push(set, `${d.name} (Lvl ${li + 1})`, steps, d));
       } else {
-        push(set, d.name, d.levels[0] ?? [], d.shuffle);
+        push(set, d.name, d.levels[0] ?? [], d);
       }
     }
   }
@@ -76,6 +76,7 @@ interface Row {
   scatter: number;
   active: boolean;
   shuffle: boolean | null;
+  head: Head;
 }
 
 function parseRows(text: string): { rows: Row[]; skipped: number } {
@@ -143,6 +144,7 @@ function parseRows(text: string): { rows: Row[]; skipped: number } {
       scatter: Number.isFinite(num(extra)) ? num(extra) : 0,
       active: flag(extra + 1) ?? true,
       shuffle: flag(extra + 2),
+      head: HEADS.find((h) => h === num(extra + 3)) ?? 0,
     });
   });
   return { rows, skipped };
@@ -182,6 +184,7 @@ export function importCsv(lib: Library, text: string): CsvImportResult {
     const { set, name } = group[0]!;
     const setKey = set.toLowerCase();
     const shuffleFlag = group.find((r) => r.shuffle !== null)?.shuffle ?? null;
+    const head = group[0]!.head || undefined;
 
     if (FACTORY_SETS[setKey]) {
       const m = name.match(/\(Lvl (\d)\)$/i);
@@ -205,6 +208,7 @@ export function importCsv(lib: Library, text: string): CsvImportResult {
         ...drill,
         levels,
         shuffle: shuffleFlag ?? drill.shuffle,
+        ...(head && { head }),
         updatedAt: new Date().toISOString(),
       };
       replaced++;
@@ -230,6 +234,7 @@ export function importCsv(lib: Library, text: string): CsvImportResult {
         ...drills[existingId]!,
         levels: [steps],
         shuffle: shuffleFlag ?? false,
+        head,
         updatedAt: new Date().toISOString(),
       };
       replaced++;
@@ -239,6 +244,7 @@ export function importCsv(lib: Library, text: string): CsvImportResult {
         name: cleaned,
         builtIn: false,
         shuffle: shuffleFlag ?? false,
+        ...(head && { head }),
         levels: [steps],
         updatedAt: new Date().toISOString(),
       };

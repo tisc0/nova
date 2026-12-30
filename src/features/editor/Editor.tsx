@@ -15,7 +15,8 @@ import { cleanName, deleteDrill, isModified, originalDrill, saveDrill } from '..
 import { displayName } from '../../domain/names';
 import { NO_VARY, VARY_MAX, type Ball, type Drill, type Step, type Vary } from '../../domain/types';
 import { maxSpinFor } from '../../protocol/physics';
-import { useT, type Translate } from '../../i18n';
+import { HEAD_TEXT, HEADS, physicalHead, spinKey, type Head } from '../../domain/head';
+import { useT, type MessageKey, type Translate } from '../../i18n';
 import { confirmDialog, promptDialog } from '../../ui/dialogs';
 import {
   BackIcon,
@@ -28,6 +29,7 @@ import {
   PlayLoopIcon,
   PlayOnceIcon,
   CopyIcon,
+  HeadIcon,
   PencilIcon,
   PlusIcon,
   RedoIcon,
@@ -66,13 +68,8 @@ export function Editor() {
 }
 
 /** "Back · 7.5/5 · H 50 · 36/min ×2" */
-function ballSummary(t: Translate, b: Ball): string {
-  const parts = [
-    b.rotation === 'top' ? t('topspin') : t('backspin'),
-    `${b.speed}/${b.spin}`,
-    `${t('heightShort')} ${b.height}`,
-    `${b.bpm}/min`,
-  ];
+function ballSummary(t: Translate, b: Ball, spin: MessageKey): string {
+  const parts = [t(spin), `${b.speed}/${b.spin}`, `${t('heightShort')} ${b.height}`, `${b.bpm}/min`];
   if (b.reps > 1) parts.push(`×${b.reps}`);
   return parts.join(' · ');
 }
@@ -193,7 +190,7 @@ function EditorScreen({ original }: { original: Drill }) {
     );
     if (autoTest && connected) {
       if (autoTimer.current) clearTimeout(autoTimer.current);
-      autoTimer.current = setTimeout(() => void testBall(ball), 1000);
+      autoTimer.current = setTimeout(() => void testBall(ball, draft.head), 1000);
     }
   };
 
@@ -335,6 +332,27 @@ function EditorScreen({ original }: { original: Drill }) {
 
         {multi && <p className="slider-help levels-hint">{t('threeLevelsHint')}</p>}
 
+        <div className="spin-row head-row">
+          <span>{t('headTitle')}</span>
+          <div className="capsule" role="group" aria-label={t('headTitle')}>
+            {HEADS.map((h) => (
+              <button
+                key={h}
+                className={physicalHead(draft.head, leftHanded) === h ? 'active' : ''}
+                aria-pressed={physicalHead(draft.head, leftHanded) === h}
+                aria-label={t(HEAD_TEXT[h])}
+                title={t(HEAD_TEXT[h])}
+                onClick={() =>
+                  setDraft(({ head: _, ...d }) => (h ? { ...d, head: physicalHead(h, leftHanded) } : d))
+                }
+              >
+                <HeadIcon head={h} />
+              </button>
+            ))}
+          </div>
+        </div>
+        {draft.head && <p className="slider-help">{t('headHelp')}</p>}
+
         {steps.map((step, si) => (
           <div key={si} id={`step-${si}`} className="step-anchor">
             {si > 0 && (
@@ -356,6 +374,7 @@ function EditorScreen({ original }: { original: Drill }) {
             <StepCard
               t={t}
               leftHanded={leftHanded}
+              head={draft.head}
               index={si}
               step={step}
               open={open.has(si)}
@@ -408,7 +427,7 @@ function EditorScreen({ original }: { original: Drill }) {
                 });
               }}
               onTest={async (ball) => {
-                if (await testBall(ball)) toast(t('testBallFired'));
+                if (await testBall(ball, draft.head)) toast(t('testBallFired'));
               }}
             />
           </div>
@@ -448,7 +467,7 @@ function EditorScreen({ original }: { original: Drill }) {
           disabled={!connected}
           aria-label={t('testOnce')}
           title={t('testOnce')}
-          onClick={() => testDrill(displayName(draft, lang), steps, draft.shuffle, 1)}
+          onClick={() => void testDrill(displayName(draft, lang), draft, steps, 1)}
         >
           <PlayOnceIcon />
         </button>
@@ -457,7 +476,7 @@ function EditorScreen({ original }: { original: Drill }) {
           disabled={!connected}
           aria-label={t('testLoop')}
           title={t('testLoop')}
-          onClick={() => testDrill(displayName(draft, lang), steps, draft.shuffle)}
+          onClick={() => void testDrill(displayName(draft, lang), draft, steps)}
         >
           <PlayLoopIcon />
         </button>
@@ -472,6 +491,7 @@ function EditorScreen({ original }: { original: Drill }) {
 interface StepProps {
   t: Translate;
   leftHanded: boolean;
+  head: Head | undefined;
   index: number;
   step: Step;
   open: boolean;
@@ -507,7 +527,7 @@ function StepCard(p: StepProps) {
           <span className="title">{t('ball', { n: index + 1 })}</span>
           {!open && (
             <span className="step-summary ellipsis">
-              {side} · {ballSummary(t, first)}
+              {side} · {ballSummary(t, first, spinKey(first.rotation, p.head, p.leftHanded))}
               {step.variants.length > 1 && ` · +${step.variants.length - 1} ${t('variantsShort')}`}
               {step.scatter > 0 && ` · ±${step.scatter}`}
               {hasVary(step.vary) && ` · ${t('variesShort')}`}
@@ -531,13 +551,13 @@ function StepCard(p: StepProps) {
                     className={`top${b.rotation === 'top' ? ' active' : ''}`}
                     onClick={() => p.onBall(vi, { rotation: 'top' })}
                   >
-                    {t('topspin')}
+                    {t(spinKey('top', p.head, p.leftHanded))}
                   </button>
                   <button
                     className={`back${b.rotation === 'back' ? ' active' : ''}`}
                     onClick={() => p.onBall(vi, { rotation: 'back' })}
                   >
-                    {t('backspin')}
+                    {t(spinKey('back', p.head, p.leftHanded))}
                   </button>
                 </div>
               </div>

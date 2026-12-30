@@ -10,7 +10,12 @@ import { useT } from '../../i18n';
 import { canShare, copyText, shareText } from '../../platform';
 import { closeShare, useShare, type ShareTarget } from './shareState';
 
-const toShared = (d: Drill): SharedDrill => ({ name: d.name, shuffle: d.shuffle, levels: d.levels });
+const toShared = (d: Drill): SharedDrill => ({
+  name: d.name,
+  shuffle: d.shuffle,
+  ...(d.head && { head: d.head }),
+  levels: d.levels,
+});
 
 /** Builds what the link carries for a drill, a folder or a program. */
 function buildPayload(target: ShareTarget): { payload: SharePayload; title: string } | null {

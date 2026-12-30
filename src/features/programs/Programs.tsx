@@ -185,7 +185,7 @@ function ProgramRow({ program: p, connected }: { program: Program; connected: bo
           className="drill-main"
           onClick={() => {
             if (consumeClick()) return;
-            if (connected) playProgram(p.id);
+            if (connected) void playProgram(p.id);
             else toast(t('connectToPlay'));
           }}
         >

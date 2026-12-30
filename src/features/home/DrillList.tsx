@@ -159,6 +159,7 @@ function DrillRow({
         ]
       : []),
     ...(drill.shuffle ? [t('shuffleBadge')] : []),
+    ...(drill.head ? [t('headBadge')] : []),
     ...(isModified(drill) ? [t('modifiedBadge')] : []),
   ].join(' · ');
 
@@ -186,7 +187,7 @@ function DrillRow({
           onClick={() => {
             if (consumeClick()) return;
             void vibrate(15);
-            playDrill(drill.id);
+            void playDrill(drill.id);
           }}
         >
           <DrillPreview steps={steps} />

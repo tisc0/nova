@@ -27,6 +27,8 @@ app is kept in [`legacy/`](legacy/) as a reference and as the test oracle for th
 - Editor: balls folded into one line each, sliders, tap the table to set the drop point, a side view of the
   path, variants, scatter, inactive balls, shuffle, per-level editing, test a ball (or auto test after each
   change) or the whole drill; undo after a delete
+- **Sidespin**: a drill can use one of the four positions of the robot head; the app asks to turn it by hand when
+  needed and names the spins as the player sees them
 - Search across folders with filters (topspin/backspin, side, random); swipe a row right for favorite, left to
   edit; first-launch tips
 - History: period selector, training calendar, per day and per drill, weekly goal, streaks, a note and

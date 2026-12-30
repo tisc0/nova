@@ -71,6 +71,8 @@ export const IDLE_PROGRAM: ProgramState = {
 export interface ProgramDeps {
   /** Starts one drill of the program; false if it cannot be played (deleted, no active ball…). */
   startDrill(item: ProgramItem): boolean;
+  /** Shortest rest before an item, in seconds: time to turn the robot head when it changes. */
+  minRest?(next: ProgramItem): number;
   onChange(state: ProgramState): void;
   /** The whole program went to the end. */
   onCompleted?(program: Program): void;
@@ -120,11 +122,12 @@ export class ProgramPlayer {
       this.deps.onCompleted?.(done);
       return;
     }
-    if (item.restSeconds <= 0) {
+    const rest = Math.max(item.restSeconds, this.deps.minRest?.(this.program.items[next]!) ?? 0);
+    if (rest <= 0) {
       this.play(next);
       return;
     }
-    this.update({ phase: 'rest', restRemaining: item.restSeconds, restTotal: item.restSeconds, index: next });
+    this.update({ phase: 'rest', restRemaining: rest, restTotal: rest, index: next });
     this.timer = setInterval(() => {
       const remaining = this.state.restRemaining - 1;
       if (remaining > 0) this.update({ restRemaining: remaining });

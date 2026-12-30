@@ -1,6 +1,7 @@
 import { factoryDrill, factoryDrills, defaultFolders, FACTORY_FOLDERS, LEGACY_EMPTY_SETS } from './defaults';
 import { newId } from './history';
 import { newStep, normalizeStep } from './ball';
+import type { Head } from './head';
 import { MAX_NAME_LENGTH, type Drill, type Folder, type Step } from './types';
 import { isModifiedSparring, sparringDrill } from './packs';
 import type { Language } from './settings';
@@ -70,6 +71,7 @@ export function createDrill(
   name: string,
   steps?: Step[],
   shuffle = false,
+  head?: Head,
 ): { lib: Library; id: string } {
   const id = newId();
   const drill: Drill = {
@@ -77,6 +79,7 @@ export function createDrill(
     name,
     builtIn: false,
     shuffle,
+    ...(head && { head }),
     levels: [steps ? steps.map(normalizeStep) : [newStep()]],
     updatedAt: now(),
   };

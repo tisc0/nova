@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { stepSchema } from '../storage/schemas';
+import { headSchema, stepSchema } from '../storage/schemas';
+import type { Head } from './head';
 import type { ProgramItem } from './program';
 import type { Step } from './types';
 
@@ -10,6 +11,7 @@ import type { Step } from './types';
 export interface SharedDrill {
   name: string;
   shuffle: boolean;
+  head?: Head;
   levels: Step[][];
 }
 
@@ -27,6 +29,7 @@ const PREFIX = 'drill=';
 const drillSchema = z.object({
   name: z.string().min(1).max(80),
   shuffle: z.boolean(),
+  head: headSchema.optional(),
   levels: z.array(z.array(stepSchema).min(1)).min(1).max(3),
 });
 const level = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -139,7 +142,10 @@ export async function decodeShare(text: string): Promise<SharePayload | null> {
       }
       return { kind: 'program', name: d.name, items };
     }
-    return { kind: 'drill', drill: { name: d.name, shuffle: d.shuffle, levels: d.levels } };
+    return {
+      kind: 'drill',
+      drill: { name: d.name, shuffle: d.shuffle, ...(d.head && { head: d.head }), levels: d.levels },
+    };
   } catch {
     return null;
   }

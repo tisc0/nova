@@ -1259,3 +1259,38 @@ textarea {
   border-color: var(--primary);
   color: #fff;
 }
+
+/* ---------- Robot head (sidespin) ---------- */
+.head-row svg,
+.run-head svg {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.head-row .capsule button {
+  padding: 4px 12px;
+  display: inline-flex;
+}
+.head-row .capsule button.active {
+  background: var(--primary);
+  color: #fff;
+}
+.run-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.modal-picture {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0;
+  color: var(--primary);
+}
+.modal-picture svg {
+  width: 84px;
+  height: 84px;
+  overflow: visible;
+}

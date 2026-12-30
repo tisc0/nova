@@ -76,7 +76,7 @@ export async function drillActions(drillId: string, t: Translate) {
       if (!target) return;
       const steps = stepsForLevel(drill, settings.level);
       const copyName = cleanName(`${name} ${t('copySuffix')}`) ?? name;
-      commitLib(createDrill(lib, target.id, copyName, steps, drill.shuffle).lib);
+      commitLib(createDrill(lib, target.id, copyName, steps, drill.shuffle, drill.head).lib);
       toast(t('savedTo', { folder: folderDisplayName(target, t) }));
       return;
     }

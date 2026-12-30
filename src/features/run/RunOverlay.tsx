@@ -4,7 +4,8 @@ import { useBack } from '../../app/back';
 import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { displayName } from '../../domain/names';
 import { formatClock, useT } from '../../i18n';
-import { ArrowIcon, PauseIcon, PlayIcon } from '../../ui/icons';
+import { HEAD_TEXT, physicalHead, spinKey, type Head } from '../../domain/head';
+import { ArrowIcon, HeadIcon, PauseIcon, PlayIcon } from '../../ui/icons';
 import { DrillPreview } from '../home/DrillPreview';
 import { fmtPct } from '../home/SessionSettings';
 
@@ -62,6 +63,19 @@ function ProgramLine() {
   );
 }
 
+/** Position of the robot head, while it is turned (or, in a rest, when the next drill changes it). */
+function HeadLine({ next }: { next?: Head }) {
+  const t = useT();
+  const head = useApp((s) => s.head);
+  if (next === undefined ? head === 0 : next === head) return null;
+  return (
+    <div className="run-head">
+      <HeadIcon head={next ?? head} />
+      <span>{next === undefined ? t(HEAD_TEXT[head]) : t('headTurn', { position: t(HEAD_TEXT[next]) })}</span>
+    </div>
+  );
+}
+
 function DrillRunView() {
   const t = useT();
   const run = useApp((s) => s.run);
@@ -90,6 +104,7 @@ function DrillRunView() {
       <div className="run-top">
         <ProgramLine />
         <div className="run-title">{drill ? displayName(drill, settings.language) : run.drillName}</div>
+        <HeadLine />
         {run.played.length > 0 ? (
           <PassChips />
         ) : (
@@ -168,6 +183,7 @@ function DrillRunView() {
 function PassChips() {
   const t = useT();
   const played = useApp((s) => s.run.played);
+  const head = useApp((s) => s.head);
   const side = (drop: number) =>
     drop < -2 ? t('sideLeftShort') : drop > 2 ? t('sideRightShort') : t('sideCenterShort');
   const dir = (drop: number) => (drop < -2 ? 'left' : drop > 2 ? 'right' : 'up');
@@ -179,7 +195,7 @@ function PassChips() {
           <span
             key={i}
             className={`pass-chip ${b.rotation}`}
-            aria-label={`${i + 1} ${b.rotation === 'top' ? t('topspin') : t('backspin')} ${side(b.drop)}${b.reps > 1 ? ` ×${b.reps}` : ''}`}
+            aria-label={`${i + 1} ${t(spinKey(b.rotation, head))} ${side(b.drop)}${b.reps > 1 ? ` ×${b.reps}` : ''}`}
           >
             <span className="pass-num">{i + 1}</span>
             <ArrowIcon dir={dir(b.drop)} />
@@ -195,6 +211,7 @@ function RestView() {
   const t = useT();
   const program = useApp((s) => s.program);
   const lang = useApp((s) => s.settings.language);
+  const leftHanded = useApp((s) => s.settings.leftHanded);
   const next = useApp((s) => {
     const p = s.programs.find((x) => x.id === s.program.programId);
     const item = p?.items[s.program.index];
@@ -211,6 +228,7 @@ function RestView() {
             {t('next')} : {displayName(next, lang)}
           </div>
         )}
+        {next && <HeadLine next={physicalHead(next.head, leftHanded)} />}
       </div>
       <button className="run-ring" onClick={skipRest} aria-label={t('skipRest')}>
         <svg viewBox="0 0 200 200" aria-hidden>

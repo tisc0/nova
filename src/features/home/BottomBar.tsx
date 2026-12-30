@@ -28,7 +28,7 @@ export function BottomBar() {
   let action;
   if (status === 'ready') {
     action = last ? (
-      <button className="btn btn-primary bar-main" onClick={() => playDrill(last.id)}>
+      <button className="btn btn-primary bar-main" onClick={() => void playDrill(last.id)}>
         <PlayIcon />
         <span className="ellipsis">{displayName(last, settings.language)}</span>
       </button>

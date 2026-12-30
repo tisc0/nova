@@ -335,3 +335,13 @@ export const RedoIcon = () => (
     <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
   </svg>
 );
+/** Robot head seen from the player's side, turned by `head` degrees: the two wheels are on the axis. */
+export const HeadIcon = ({ head }: { head: number }) => (
+  <svg {...base} style={{ transform: `rotate(${head}deg)` }}>
+    <rect x="6.5" y="2.5" width="11" height="19" rx="5.5" />
+    <circle cx="12" cy="12" r="2.6" />
+    <line x1="9.5" y1="6" x2="14.5" y2="6" />
+    <line x1="9.5" y1="18" x2="14.5" y2="18" />
+    <polyline points="10.5 1 12 -0.5 13.5 1" />
+  </svg>
+);

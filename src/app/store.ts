@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { create } from 'zustand';
 import { CapacitorBleLink } from '../ble/capacitorLink';
 import { RobotConnection, type ConnectionStatus } from '../ble/connection';
@@ -10,13 +11,16 @@ import { applyAdjust, type Adjust } from '../domain/adjust';
 import { buildLibrary, isModifiedFactory, storedDrills, type Library } from '../domain/library';
 import { DrillRunner, type RunSnapshot } from '../domain/runner';
 import { defaultSettings, type Settings } from '../domain/settings';
-import type { Ball, Level, Step } from '../domain/types';
+import { HEAD_TEXT, physicalHead, spinSteps, type Head } from '../domain/head';
+import type { Ball, Drill, Level, Step } from '../domain/types';
 import { encodeTestBall } from '../protocol/packets';
 import { requestPersistentStorage, Storage } from '../storage/db';
 import { isNative } from '../platform';
 import { translate, type MessageKey } from '../i18n';
 import type { SharePayload } from '../domain/share';
 import { displayName } from '../domain/names';
+import { confirmDialog } from '../ui/dialogs';
+import { HeadIcon } from '../ui/icons';
 import { installSparring, resetSparring, SPARRING_PACK, SPARRING_V2, upgradeSparring } from '../domain/packs';
 
 export interface SessionSummary {
@@ -58,6 +62,8 @@ export interface AppState {
   editing: string | null;
   /** Content shared through a link, waiting for the user to import it. */
   pendingImport: SharePayload | null;
+  /** How the robot head is turned now, as last confirmed by the user. */
+  head: Head;
   /** The simulated robot is used instead of Bluetooth. */
   demo: boolean;
 }
@@ -91,6 +97,7 @@ export const useApp = create<AppState>(() => ({
   summary: null,
   editing: null,
   pendingImport: null,
+  head: 0,
   demo: false,
 }));
 
@@ -144,19 +151,30 @@ const runner = new DrillRunner({
   log,
 });
 
+/** Time given in a program to go to the robot and turn its head. */
+const HEAD_REST_SECONDS = 30;
+
 const player = new ProgramPlayer({
   startDrill: (item) => {
     const drill = get().lib.drills[item.drillId];
     if (!drill || get().connection.status !== 'ready') return false;
     const level = isMultiLevel(drill) ? item.level : 1;
-    const named = { ...drill, name: displayName(drill, get().settings.language) };
-    return runner.start(named, stepsForLevel(drill, level), level, {
+    const { language, leftHanded } = get().settings;
+    const named = { ...drill, name: displayName(drill, language) };
+    set({ head: physicalHead(drill.head, leftHanded) });
+    return runner.start(named, spinSteps(stepsForLevel(drill, level), drill.head, leftHanded), level, {
       mode: item.mode,
       reps: item.reps,
       timeSeconds: item.timeSeconds,
       pauseSeconds: item.pauseSeconds,
       countdownSeconds: get().settings.countdownSeconds,
     });
+  },
+  minRest: (next) => {
+    const drill = get().lib.drills[next.drillId];
+    return drill && physicalHead(drill.head, get().settings.leftHanded) !== get().head
+      ? HEAD_REST_SECONDS
+      : 0;
   },
   onChange: (program) => set({ program }),
   onCompleted: () => toast(tr('programDone')),
@@ -322,7 +340,21 @@ export function stepsToPlay(drillId: string, level?: Level): Step[] {
   return stepsForLevel(drill, level ?? get().settings.level);
 }
 
-export function playDrill(drillId: string) {
+/** Asks to turn the robot head by hand when a drill needs another position than the current one. */
+async function headReady(stored: Head | undefined): Promise<boolean> {
+  const head = physicalHead(stored, get().settings.leftHanded);
+  if (head === get().head) return true;
+  const ok = await confirmDialog({
+    title: tr('headTitle'),
+    picture: createElement(HeadIcon, { head }),
+    message: tr('headTurn', { position: tr(HEAD_TEXT[head]) }),
+    confirmLabel: tr('headDone'),
+  });
+  if (ok) set({ head });
+  return ok;
+}
+
+export async function playDrill(drillId: string) {
   const { settings, lib, connection: c } = get();
   const drill = lib.drills[drillId];
   if (!drill) return;
@@ -330,9 +362,11 @@ export function playDrill(drillId: string) {
     toast(tr('notConnected'));
     return;
   }
+  if (!(await headReady(drill.head))) return;
   const level = isMultiLevel(drill) ? settings.level : 1;
   const named = { ...drill, name: displayName(drill, settings.language) };
-  const ok = runner.start(named, stepsForLevel(drill, level), level, {
+  const steps = spinSteps(stepsForLevel(drill, level), drill.head, settings.leftHanded);
+  const ok = runner.start(named, steps, level, {
     mode: settings.mode,
     reps: settings.reps,
     timeSeconds: settings.timeSeconds,
@@ -344,16 +378,19 @@ export function playDrill(drillId: string) {
 }
 
 /** Editor test: `passes` passes of the sequence (1: each ball once), or until stopped when 0. */
-export function testDrill(name: string, steps: Step[], shuffle: boolean, passes = 0) {
+export async function testDrill(name: string, draft: Drill, steps: Step[], passes = 0) {
   if (get().connection.status !== 'ready') return toast(tr('notConnected'));
-  if (!runner.startTest(name, steps, shuffle, get().settings.pauseSeconds, passes))
+  if (!(await headReady(draft.head))) return;
+  const { leftHanded, pauseSeconds } = get().settings;
+  if (!runner.startTest(name, spinSteps(steps, draft.head, leftHanded), draft.shuffle, pauseSeconds, passes))
     toast(tr('noActiveBalls'));
 }
 
-export function playProgram(programId: string) {
+export async function playProgram(programId: string) {
   const program = get().programs.find((p) => p.id === programId);
   if (!program) return;
   if (get().connection.status !== 'ready') return toast(tr('notConnected'));
+  if (!(await headReady(get().lib.drills[program.items[0]?.drillId ?? '']?.head))) return;
   if (runner.isActive) runner.stop('user');
   if (!player.start(program)) toast(tr('programCannotStart'));
 }
@@ -389,11 +426,14 @@ export function commitLibWithUndo(next: Library, message: string) {
   toast(message, { label: tr('undo'), run: () => commitLib(prev) });
 }
 
-export async function testBall(ball: Ball): Promise<boolean> {
+export async function testBall(stored: Ball, head?: Head): Promise<boolean> {
   if (!connection?.isReady) {
     toast(tr('notConnected'));
     return false;
   }
+  if (!(await headReady(head))) return false;
+  const step: Step = { active: true, scatter: 0, variants: [stored] };
+  const ball = spinSteps([step], head, get().settings.leftHanded)[0]!.variants[0]!;
   try {
     await connection.send(encodeTestBall(applyAdjust(ballToWire(ball), ball, currentAdjust())));
     return true;

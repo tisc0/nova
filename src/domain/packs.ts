@@ -294,7 +294,7 @@ export function sparringDrill(id: string, lang: Language): Drill | null {
   return sparringDrills(lang).find((d) => d.id === id) ?? null;
 }
 
-const content = (d: Drill) => JSON.stringify({ shuffle: d.shuffle, levels: d.levels });
+const content = (d: Drill) => JSON.stringify({ shuffle: d.shuffle, head: d.head, levels: d.levels });
 
 /** True when a pack drill differs from its original (its name in either language counts as original). */
 export function isModifiedSparring(drill: Drill): boolean {
