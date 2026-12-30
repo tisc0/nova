@@ -1,3 +1,5 @@
+import { tr } from './i18n.js';
+
 let toastTimer = null;
 
 export function log(msg) {
@@ -40,8 +42,8 @@ export function showToast(text) {
 const NOT_IN_NAMES = /[^\p{L}\p{M}\p{N}.\-#\[\]><+)('’ ]/gu;
 export function stripNameChars(name) { return name.replace(NOT_IN_NAMES, ''); }
 export function nameError(name) {
-    if (!name) return 'Enter a name';
-    return stripNameChars(name) !== name ? 'Invalid characters' : null;
+    if (!name) return tr('Enter a name');
+    return stripNameChars(name) !== name ? tr('Invalid characters') : null;
 }
 
 export function clamp(val, min, max) {
@@ -137,7 +139,7 @@ export function formatDuration(ms) {
 // In-page text dialog (replacement for prompt()). Resolves with the entered text, or null if cancelled.
 // validate(text) may return an error string to keep the dialog open and show the message inline.
 // Closing blurs the input explicitly so the on-screen keyboard disappears on mobile.
-export function askText({ title, value = '', max = 40, ok = 'OK', placeholder = '', validate = null }) {
+export function askText({ title, value = '', max = 40, ok = tr('OK'), placeholder = '', validate = null }) {
     const modal = document.getElementById('text-modal');
     const input = document.getElementById('text-modal-input');
     const err = document.getElementById('text-modal-error');

@@ -1,10 +1,11 @@
-import { renameRecentKey, currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
+import { renameRecentKey, currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, collectionName, novaDrillName, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
 import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION, MAX_BALLS, KEYS } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll, askText, nameError, stripNameChars } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
 import { startTestRun, startTestBall } from './runner.js';
 import { askDeleteDrill } from './ui.js';
+import { tr, trn } from './i18n.js';
 
 // --- Local State ---
 let tempDrillData = null;
@@ -108,7 +109,7 @@ export function saveDrillChanges() {
     saveDrillsToStorage();
 
     closeEditor();
-    showToast("Configuration saved");
+    showToast(tr("Configuration saved"));
     document.dispatchEvent(new CustomEvent('drills-updated'));
 }
 
@@ -162,7 +163,7 @@ function renderEditor() {
         const scatterHtml = isSingle ? `
             <div style="display:flex; align-items:center; gap:5px; margin-left:auto; margin-right:10px;">
                 <div class="editor-field" style="flex-direction:row; align-items:center; gap:6px; padding:2px 6px; background:var(--bg); border:1px solid var(--border);">
-                    <label style="font-size:0.6rem; color:var(--text-light); font-weight:800; text-transform:uppercase;">Scatter</label>
+                    <label style="font-size:0.6rem; color:var(--text-light); font-weight:800; text-transform:uppercase;">${tr('Scatter')}</label>
                     <input type="number" inputmode="decimal" 
                            value="${currentScatter}" 
                            step="0.5" min="0" max="${maxScatter}"
@@ -173,7 +174,7 @@ function renderEditor() {
 
         // Duplicate/Next Step Button (Header)
         const plusBtn = `
-            <button class="btn-add-opt" title="Duplicate Ball" onclick="window.handleAddSequenceStep(${stepIndex})" ${tempDrillData.length >= MAX_BALLS ? 'disabled' : ''}>
+            <button class="btn-add-opt" title="${tr('Duplicate Ball')}" onclick="window.handleAddSequenceStep(${stepIndex})" ${tempDrillData.length >= MAX_BALLS ? 'disabled' : ''}>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -183,7 +184,7 @@ function renderEditor() {
         groupDiv.innerHTML = `
             <div class="group-title">
                 <div style="display:flex; align-items:center; gap:10px; flex:1;">
-                    <span>Ball ${stepIndex + 1}</span>
+                    <span>${tr('Ball {n}', { n: stepIndex + 1 })}</span>
                     <div class="ball-toggle ${isActive ? 'active' : ''}" onclick="window.handleToggleBallActive(${stepIndex})">
                         <div class="toggle-switch"></div>
                     </div>
@@ -218,14 +219,14 @@ function renderEditor() {
             // --- UPDATED: Swap Colors for Top/Back Toggle (Top=Blue, Back=Red) ---
             const toggleHtml = `
                 <div class="spin-row">
-                    <span class="spin-label">Rotation:</span>
+                    <span class="spin-label">${tr('Rotation:')}</span>
                     <div class="spin-capsule">
                         <div class="sc-opt ${type === 'top' ? 'active' : ''}" 
                              style="${type === 'top' ? 'background:#0984e3' : ''}"
-                             onclick="window.handleTypeToggle(${stepIndex}, ${optIndex}, 'top')">TOP</div>
+                             onclick="window.handleTypeToggle(${stepIndex}, ${optIndex}, 'top')">${tr('TOP')}</div>
                         <div class="sc-opt ${type === 'back' ? 'active' : ''}" 
                              style="${type === 'back' ? 'background:var(--danger)' : ''}"
-                             onclick="window.handleTypeToggle(${stepIndex}, ${optIndex}, 'back')">BACK</div>
+                             onclick="window.handleTypeToggle(${stepIndex}, ${optIndex}, 'back')">${tr('BACK')}</div>
                     </div>
                 </div>`;
             // ---------------------------------------------------------------------
@@ -234,33 +235,33 @@ function renderEditor() {
             const inputsHtml = `
                 <div class="editor-grid">
                     <div class="editor-field">
-                        <div class="field-header"><label>Speed</label><span class="range-hint">0-10</span></div>
+                        <div class="field-header"><label>${tr('Speed')}</label><span class="range-hint">0-10</span></div>
                         <input type="number" inputmode="decimal" id="inp-speed-${stepIndex}-${optIndex}" value="${speed}" step="0.5" min="0" max="10"
                             onchange="window.handleEditorInput(${stepIndex}, ${optIndex}, 7, this.value)">
                     </div>
                     <div class="editor-field">
-                        <div class="field-header"><label>Spin</label><span class="range-hint" id="lbl-spin-${stepIndex}-${optIndex}">Max ${currentMaxSpin}</span></div>
+                        <div class="field-header"><label>${tr('Spin')}</label><span class="range-hint" id="lbl-spin-${stepIndex}-${optIndex}">${tr('Max {max}', { max: currentMaxSpin })}</span></div>
                         <input type="number" inputmode="decimal" id="inp-spin-${stepIndex}-${optIndex}" value="${spin}" step="0.5" min="0" max="${currentMaxSpin}"
                             style="${spinStyle}"
                             oninput="window.handleEditorInput(${stepIndex}, ${optIndex}, 8, this.value)">
                     </div>
                     <div class="editor-field">
-                        <div class="field-header"><label>Height</label><span class="range-hint">-50/100</span></div>
+                        <div class="field-header"><label>${tr('Height')}</label><span class="range-hint">-50/100</span></div>
                         <input type="number" inputmode="decimal" value="${ballParams[2]}" step="1" min="-50" max="100"
                             oninput="window.handleEditorInput(${stepIndex}, ${optIndex}, 2, this.value)">
                     </div>
                     <div class="editor-field">
-                        <div class="field-header"><label>Drop</label><span class="range-hint">&minus;L/+R</span></div>
+                        <div class="field-header"><label>${tr('Drop')}</label><span class="range-hint">${tr('−L/+R')}</span></div>
                         <input type="number" inputmode="decimal" value="${ballParams[3]}" step="0.5" min="-10" max="10"
                             onchange="window.handleEditorInput(${stepIndex}, ${optIndex}, 3, this.value)">
                     </div>
                     <div class="editor-field">
-                        <div class="field-header"><label>BPM</label><span class="range-hint">30-90</span></div>
+                        <div class="field-header"><label>${tr('BPM')}</label><span class="range-hint">30-90</span></div>
                         <input type="number" inputmode="decimal" value="${bpmValue}" step="1" min="30" max="90"
                             oninput="window.handleEditorInput(${stepIndex}, ${optIndex}, 4, this.value)">
                     </div>
                     <div class="editor-field">
-                        <div class="field-header"><label>Reps</label><span class="range-hint">#</span></div>
+                        <div class="field-header"><label>${tr('Reps')}</label><span class="range-hint">#</span></div>
                         <input type="number" inputmode="decimal" value="${ballParams[5]}" step="1" min="1" max="100"
                             oninput="window.handleEditorInput(${stepIndex}, ${optIndex}, 5, this.value)">
                     </div>
@@ -272,16 +273,16 @@ function renderEditor() {
                 <div class="card-actions">
                      <button class="btn-action btn-act-test" 
                              onclick="window.handleTestBall(${stepIndex}, ${optIndex})" 
-                             ${isConnected && isActive ? '' : 'disabled'}>Test Ball</button>
+                             ${isConnected && isActive ? '' : 'disabled'}>${tr('Test Ball')}</button>
                      <button class="btn-action btn-act-clone" 
-                             onclick="window.handleAddVariant(${stepIndex}, ${optIndex})">+ Variant</button>
+                             onclick="window.handleAddVariant(${stepIndex}, ${optIndex})">${tr('+ Variant')}</button>
                      <button class="btn-action btn-act-del" 
                              onclick="window.handleDeleteBall(${stepIndex}, ${optIndex})" 
-                             ${isLastBall ? 'disabled' : ''}>Delete</button>
+                             ${isLastBall ? 'disabled' : ''}>${tr('Delete')}</button>
                 </div>
             `;
             
-            const label = stepOptions.length > 1 ? `<span class="option-label">Variant ${optIndex + 1}</span>` : '';
+            const label = stepOptions.length > 1 ? `<span class="option-label">${tr('Variant {n}', { n: optIndex + 1 })}</span>` : '';
             optDiv.innerHTML = label + toggleHtml + inputsHtml + actionsHtml;
             groupDiv.appendChild(optDiv);
         });
@@ -297,7 +298,7 @@ function renderEditor() {
         <button class="btn-swap" 
                 style="color:var(--primary); border-color:var(--primary); width:32px; height:32px;" 
                 onclick="window.handleAddSequenceStep(${tempDrillData.length - 1})" 
-                title="Add New Ball" ${atLimit ? 'disabled' : ''}>
+                title="${tr('Add New Ball')}" ${atLimit ? 'disabled' : ''}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -311,8 +312,10 @@ function renderEditor() {
         note.className = 'ball-limit-note';
         const over = tempDrillData.length - MAX_BALLS;
         note.textContent = over > 0
-            ? `This drill has ${tempDrillData.length} balls, the robot plays at most ${MAX_BALLS}. Delete or switch off ${over} ball${over === 1 ? '' : 's'}.`
-            : `The robot plays at most ${MAX_BALLS} balls per drill.`;
+            ? trn(over, 'This drill has {total} balls, the robot plays at most {max}. Delete or switch off 1 ball.',
+                'This drill has {total} balls, the robot plays at most {max}. Delete or switch off {n} balls.',
+                { total: tempDrillData.length, max: MAX_BALLS })
+            : tr('The robot plays at most {max} balls per drill.', { max: MAX_BALLS });
         modalBody.appendChild(note);
     }
 }
@@ -329,7 +332,7 @@ window.handleScatterChange = (stepIdx, value) => {
     const currentDrop = Math.abs(ball[3]);
     if (val + currentDrop > 10) {
         val = 10 - currentDrop;
-        showToast(`Limit is ${val} for this Drop position`);
+        showToast(tr('Limit is {max} for this Drop position', { max: val }));
     }
     
     ball[10] = clamp(val, 0, 10);
@@ -368,7 +371,7 @@ window.handleEditorInput = (stepIdx, optIdx, paramIdx, value) => {
         const spinInput = document.getElementById(`inp-spin-${stepIdx}-${optIdx}`);
         const spinLabel = document.getElementById(`lbl-spin-${stepIdx}-${optIdx}`);
         if (spinInput) { spinInput.max = maxAllowed; spinInput.value = ball[8]; }
-        if (spinLabel) spinLabel.textContent = `Max ${maxAllowed}`;
+        if (spinLabel) spinLabel.textContent = tr('Max {max}', { max: maxAllowed });
     }
 
     if (paramIdx === 7 || paramIdx === 8) {
@@ -401,7 +404,7 @@ window.handleToggleBallActive = (stepIdx) => {
 };
 
 window.handleAddSequenceStep = (sourceStepIndex) => {
-    if (tempDrillData.length >= MAX_BALLS) { showToast(`The robot plays at most ${MAX_BALLS} balls per drill`); return; }
+    if (tempDrillData.length >= MAX_BALLS) { showToast(tr('The robot plays at most {max} balls per drill.', { max: MAX_BALLS })); return; }
     const fullStepClone = JSON.parse(JSON.stringify(tempDrillData[sourceStepIndex]));
     tempDrillData.splice(sourceStepIndex + 1, 0, fullStepClone);
     renderEditor();
@@ -415,7 +418,7 @@ window.handleAddVariant = (stepIndex, sourceOptIndex) => {
 
 window.handleDeleteBall = (stepIdx, optIdx) => {
     if (tempDrillData.length <= 1 && tempDrillData[0].length <= 1) {
-        showToast("Cannot delete last ball"); return;
+        showToast(tr("Cannot delete last ball")); return;
     }
     tempDrillData[stepIdx].splice(optIdx, 1);
     if (tempDrillData[stepIdx].length === 0) tempDrillData.splice(stepIdx, 1);
@@ -439,10 +442,10 @@ function renderSaveAsList() {
         const row = document.createElement('div');
         row.className = 'pick-row' + (col.id === selectedSaveCat ? ' selected' : '') + (full ? ' full' : '');
         const name = document.createElement('span');
-        name.textContent = col.name;
+        name.textContent = collectionName(col);
         const info = document.createElement('span');
         info.className = 'pick-info';
-        info.textContent = full ? 'full' : `${n} / ${MAX_DRILLS_PER_COLLECTION}`;
+        info.textContent = full ? tr('full') : `${n} / ${MAX_DRILLS_PER_COLLECTION}`;
         row.appendChild(name);
         row.appendChild(info);
         if (!full) row.onclick = () => { selectedSaveCat = col.id; renderSaveAsList(); };
@@ -452,9 +455,9 @@ function renderSaveAsList() {
     if (collections.length < MAX_COLLECTIONS) {
         const add = document.createElement('div');
         add.className = 'pick-row pick-new';
-        add.textContent = '+ New collection…';
+        add.textContent = tr('+ New collection…');
         add.onclick = async () => {
-            const name = await askText({ title: 'New collection', max: COLLECTION_NAME_MAX, ok: 'Create', validate: (t) => validateCollectionName(t) });
+            const name = await askText({ title: tr('New collection'), max: COLLECTION_NAME_MAX, ok: tr('Create'), validate: (t) => validateCollectionName(t) });
             if (name === null) return;
             const res = createCollection(name);
             if (res.error) { showToast(res.error); return; }
@@ -469,7 +472,7 @@ function renderSaveAsList() {
 function suggestCopyName() {
     const el = document.getElementById('editor-drill-name');
     let base = stripNameChars(el ? el.textContent : '').trim().replace(/ \d+$/, '');
-    if (!base) base = 'New Drill';
+    if (!base) base = tr('New Drill');
     const used = new Set();
     Object.values(userCustomDrills).forEach(list => list.forEach(d => used.add(d.name.toLowerCase())));
     for (let i = 1; i < 1000; i++) {
@@ -508,13 +511,13 @@ window.performSaveAs = () => {
     const newName = document.getElementById('save-name').value.trim();
     const err = nameError(newName);
     if (err) { showToast(err); return; }
-    if (newName.length > 40) { showToast("Name too long"); return; }
+    if (newName.length > 40) { showToast(tr("Name too long")); return; }
 
     const targetCat = selectedSaveCat;
     const target = getCollection(targetCat);
-    if (!target || !userCustomDrills[targetCat]) { showToast("Choose a collection"); return; }
+    if (!target || !userCustomDrills[targetCat]) { showToast(tr("Choose a collection")); return; }
     if (userCustomDrills[targetCat].length >= MAX_DRILLS_PER_COLLECTION) { 
-        showToast(`${target.name} is full (Max ${MAX_DRILLS_PER_COLLECTION})`); return; 
+        showToast(tr('{name} is full (Max {max})', { name: collectionName(target), max: MAX_DRILLS_PER_COLLECTION })); return; 
     }
 
     const newKey = makeDrillKey(newName);
@@ -539,7 +542,7 @@ window.performSaveAs = () => {
     openEditor(newKey);
     document.dispatchEvent(new CustomEvent('drills-updated'));
     document.dispatchEvent(new CustomEvent('open-collection', { detail: targetCat }));
-    showToast(`Saved to ${target.name}`);
+    showToast(tr('Saved to {name}', { name: collectionName(target) }));
 };
 
 // Same delete dialog as swiping a drill in the list; the editor closes after deleting
@@ -552,10 +555,10 @@ window.handleRenameDrill = async () => {
     if (!editingDrillKey || !editingDrillKey.startsWith('cust_')) return;
     
     const nameEl = document.getElementById('editor-drill-name');
-    const currentName = nameEl ? nameEl.textContent : "New Drill";
+    const currentName = nameEl ? nameEl.textContent : tr("New Drill");
     
     const newName = await askText({
-        title: 'Rename drill', value: currentName, max: 40, ok: 'Rename',
+        title: tr('Rename drill'), value: currentName, max: 40, ok: tr('Rename'),
         validate: nameError
     });
     if (!newName || newName === currentName) return;
@@ -575,7 +578,7 @@ window.handleRenameDrill = async () => {
         saveCollections(); 
         saveDrillsToStorage(); 
         updateTitleDisplay(newKey);
-        showToast("Renamed");
+        showToast(tr("Renamed"));
         document.dispatchEvent(new CustomEvent('drills-updated'));
     }
 };
@@ -589,7 +592,7 @@ function updateTitleDisplay(key) {
         const owner = findUserDrill(key);
         displayName = owner ? owner.entry.name : key.replace(/^cust_([A-C]_)?/, '');
     } else {
-        displayName = key.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        displayName = novaDrillName(key);
     }
     
     const nameEl = document.getElementById('editor-drill-name');
@@ -614,7 +617,7 @@ function updateTitleDisplay(key) {
 }
 
 window.handleTestBall = async (stepIdx, optIdx) => {
-    if (!bleState.isConnected) { showToast("Device not connected"); return; }
+    if (!bleState.isConnected) { showToast(tr("Device not connected")); return; }
     const d = tempDrillData[stepIdx][optIdx];
 
     // Setting "Test ball with reps": play the ball as often as its Reps, in the test window with STOP
@@ -622,9 +625,11 @@ window.handleTestBall = async (stepIdx, optIdx) => {
     try { withReps = localStorage.getItem(KEYS.testReps) === '1'; } catch (e) { /* off */ }
     const reps = Math.max(1, Math.round(Number(d[5]) || 1));
     if (withReps && reps > 1) {
-        const variant = tempDrillData[stepIdx].length > 1 ? ` · Variant ${optIdx + 1}` : '';
-        try { await startTestBall(packBall(d[0], d[1], d[2], d[3], d[4], reps), reps, `Ball ${stepIdx + 1}${variant} · Reps ${reps}`); }
-        catch (e) { console.error(e); showToast("Test Failed"); }
+        const label = [tr('Ball {n}', { n: stepIdx + 1 })];
+        if (tempDrillData[stepIdx].length > 1) label.push(tr('Variant {n}', { n: optIdx + 1 }));
+        label.push(`${tr('Reps')} ${reps}`);
+        try { await startTestBall(packBall(d[0], d[1], d[2], d[3], d[4], reps), reps, label.join(' · ')); }
+        catch (e) { console.error(e); showToast(tr("Test Failed")); }
         return;
     }
 
@@ -636,12 +641,12 @@ window.handleTestBall = async (stepIdx, optIdx) => {
     view.setUint16(4, 1, true); 
     view.setUint8(6, 0);
     new Uint8Array(buffer).set(ballData, 7);
-    try { await sendPacket(new Uint8Array(buffer)); showToast("Test Ball Fired"); } 
-    catch (e) { console.error(e); showToast("Test Failed"); }
+    try { await sendPacket(new Uint8Array(buffer)); showToast(tr("Test Ball Fired")); } 
+    catch (e) { console.error(e); showToast(tr("Test Failed")); }
 };
 
 window.handleTestCombo = () => {
-    if (!bleState.isConnected) { showToast("Device not connected"); return; }
+    if (!bleState.isConnected) { showToast(tr("Device not connected")); return; }
     if (!tempDrillData || tempDrillData.length === 0) return;
 
     // Play the drill endlessly via the runner until the user presses STOP
@@ -658,11 +663,11 @@ window.handleShareDrill = () => {
     if (!editingDrillKey || !tempDrillData) return;
     // Empty drills are useless to others (13% of all uploads so far were empty)
     if (!tempDrillData.some(step => step.some(ball => ball[6] !== 0))) {
-        showToast("Add at least one active ball before sharing");
+        showToast(tr("Add at least one active ball before sharing"));
         return;
     }
     const nameEl = document.getElementById('editor-drill-name');
-    document.getElementById('share-confirm-name').textContent = nameEl ? nameEl.textContent : 'Shared Drill';
+    document.getElementById('share-confirm-name').textContent = nameEl ? nameEl.textContent : tr('Shared Drill');
     const hostEl = document.getElementById('share-server-host');
     if (hostEl) hostEl.textContent = SHARE_SERVER_HOST;
     document.getElementById('share-confirm-modal').classList.add('open');
@@ -676,7 +681,7 @@ window.closeShareConfirm = () => {
 window.performShare = async () => {
     if (!editingDrillKey || !tempDrillData) return;
     const nameEl = document.getElementById('editor-drill-name');
-    const drillName = nameEl ? nameEl.textContent : 'Shared Drill';
+    const drillName = nameEl ? nameEl.textContent : tr('Shared Drill');
 
     const payload = {
         name: drillName,
@@ -686,8 +691,7 @@ window.performShare = async () => {
     };
 
     const btn = document.getElementById('btn-share-confirm');
-    const originalText = btn.textContent;
-    btn.textContent = 'Uploading...';
+    btn.textContent = tr('Uploading...');
     btn.disabled = true;
 
     try {
@@ -702,9 +706,9 @@ window.performShare = async () => {
         document.getElementById('share-result-modal').classList.add('open');
     } catch (e) {
         console.error("Share Error:", e);
-        showToast("Share failed. Check network.");
+        showToast(tr("Share failed. Check network."));
     } finally {
-        btn.textContent = originalText;
+        btn.textContent = tr('Upload & Get Code');
         btn.disabled = false;
     }
 };
@@ -717,10 +721,10 @@ window.copyShareCode = async () => {
     if (!lastSharedCode) return;
     try {
         await navigator.clipboard.writeText(lastSharedCode);
-        showToast("Code copied");
+        showToast(tr("Code copied"));
     } catch (e) {
         // Clipboard can be blocked: the code is selectable, so the user can copy it by hand
-        showToast("Copy failed: press and hold the code");
+        showToast(tr("Copy failed: press and hold the code"));
     }
 };
 
@@ -729,9 +733,9 @@ window.sendShareCode = async () => {
     const appUrl = location.origin + location.pathname;
     try {
         await navigator.share({
-            title: 'Nova drill: ' + lastSharedName,
-            text: `Nova drill "${lastSharedName}", code: ${lastSharedCode}\n` +
-                  `In Nova Drill Control open Settings (⚙) → Import by code and enter the code.\n${appUrl}`
+            title: tr('Nova drill: {name}', { name: lastSharedName }),
+            text: tr('Nova drill "{name}", code: {code}', { name: lastSharedName, code: lastSharedCode }) + '\n' +
+                  tr('In Nova Drill Control open Settings (⚙) → Import by code and enter the code.') + '\n' + appUrl
         });
     } catch (e) {
         // Dismissing the share sheet is not an error

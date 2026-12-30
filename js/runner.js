@@ -5,6 +5,7 @@ import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { log, showToast, clamp, toggleBodyScroll } from './utils.js';
 import { updateStatsUI, updateLastPlayedHighlight } from './ui.js';
 import { addTrainingSeconds } from './stats.js';
+import { tr } from './i18n.js';
 
 let isRunning = false;
 let isPaused = false;
@@ -152,7 +153,7 @@ export function startDrillSequence(drillName) {
     });
 
     if (executableSteps.length === 0) {
-        showToast("no active balls to play");
+        showToast(tr("no active balls to play"));
         document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
         return;
     }
@@ -179,7 +180,7 @@ export function startDrillSequence(drillName) {
     
     // Countdown 0 = no countdown: show GO! and start the drill immediately
     if (countdownSeconds === 0) {
-        ui.display.textContent = "GO!";
+        ui.display.textContent = tr("GO!");
         beginDrillExecution();
         return;
     }
@@ -187,7 +188,7 @@ export function startDrillSequence(drillName) {
     // Start countdown length is user-configurable (Settings screen, 0-5 s)
     let count = countdownSeconds;
     ui.display.textContent = count;
-    ui.label.textContent = "GET READY";
+    ui.label.textContent = tr("GET READY");
     ui.btnPause.style.display = 'none';
     
     ui.progress.style.transition = 'none';
@@ -205,7 +206,7 @@ export function startDrillSequence(drillName) {
             ui.display.textContent = count;
         } else {
             clearInterval(countdownTimer);
-            ui.display.textContent = "GO!";
+            ui.display.textContent = tr("GO!");
             // --- UPDATED: Store timeout to allow cancelling ---
             startTimeout = setTimeout(beginDrillExecution, 800);
         }
@@ -213,7 +214,7 @@ export function startDrillSequence(drillName) {
 }
 
 function tooManyBalls(n) {
-    return `This drill has ${n} balls. The robot plays at most ${MAX_BALLS} - please shorten it in the editor`;
+    return tr('This drill has {n} balls. The robot plays at most {max} - please shorten it in the editor', { n, max: MAX_BALLS });
 }
 
 // --- TEST DRILL: plays the drill from the editor endlessly until STOP ---
@@ -223,7 +224,7 @@ export async function startTestBall(packedBall, reps, label) {
     isTestMode = true; isRunning = true; isPaused = false;
     nativeRun = false; dynamicRun = false; countBalls = false;
     testBall = { reps };
-    setTestWindow('TESTING BALL', label, `0 / ${reps}`);
+    setTestWindow(tr('TESTING BALL'), label, `0 / ${reps}`);
     toggleBodyScroll(true);
     if (ui.testOverlay) ui.testOverlay.classList.add('open');
     requestWakeLock();
@@ -247,7 +248,7 @@ export function startTestRun(drillSteps, isRandom) {
     });
 
     if (executableSteps.length === 0) {
-        showToast("No active balls to test");
+        showToast(tr("No active balls to test"));
         return;
     }
     if (executableSteps.length > MAX_BALLS) {
@@ -263,7 +264,7 @@ export function startTestRun(drillSteps, isRandom) {
     nativeRun = false;
     countBalls = false;
 
-    setTestWindow('TESTING DRILL');
+    setTestWindow(tr('TESTING DRILL'));
     toggleBodyScroll(true);
     if (ui.testOverlay) ui.testOverlay.classList.add('open');
     requestWakeLock();
@@ -284,9 +285,9 @@ export function beginDrillExecution() {
     // ---------------------------------------------------------------
 
     ui.btnPause.style.display = 'block';
-    ui.btnPause.textContent = "PAUSE";
+    ui.btnPause.textContent = tr("PAUSE");
     ui.btnPause.classList.remove('pulse-anim');
-    ui.label.textContent = "REMAINING";
+    ui.label.textContent = tr("REMAINING");
 
     ui.progress.style.transition = 'none';
     ui.progress.style.strokeDashoffset = '0';
@@ -551,7 +552,7 @@ export function togglePause() {
         isPaused = false;
         startActiveClock();
         requestWakeLock();
-        ui.btnPause.textContent = "PAUSE";
+        ui.btnPause.textContent = tr("PAUSE");
         ui.btnPause.classList.remove('pulse-anim');
         
         if(runMode === 'time') {
@@ -581,7 +582,7 @@ export function togglePause() {
             sendPacket([0x80,1,0,2]).catch(() => {});
             log("Pause");
         }
-        ui.btnPause.textContent = "RESUME";
+        ui.btnPause.textContent = tr("RESUME");
         ui.btnPause.classList.add('pulse-anim');
         clearTimeout(pauseTimer);
         
@@ -667,7 +668,7 @@ export function remoteStop() {
 function markTestPaused(paused) {
     const t = document.getElementById('test-title');
     if (!t) return;
-    if (paused) { t.dataset.title = t.textContent; t.textContent = 'PAUSED'; }
+    if (paused) { t.dataset.title = t.textContent; t.textContent = tr('PAUSED'); }
     else if (t.dataset.title) { t.textContent = t.dataset.title; delete t.dataset.title; }
 }
 
@@ -682,7 +683,7 @@ export function skipCountdown() {
     clearTimeout(startTimeout);
     
     // Visual feedback
-    ui.display.textContent = "GO!";
+    ui.display.textContent = tr("GO!");
     
     // Start immediately
     beginDrillExecution();

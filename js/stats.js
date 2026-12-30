@@ -2,6 +2,7 @@
 // Only training time is kept: seconds per day, { "2026-12-06": 1830, ... } in nova3_history.
 // Weeks start on Monday. "Reset statistics" and "Factory reset" clear the history.
 import { KEYS } from './constants.js';
+import { tr, trn } from './i18n.js';
 
 const KEEP_DAYS = 400;     // older days are dropped (the screen looks back at most ~12 weeks / 2 months)
 const DAY_MS = 86400000;
@@ -49,10 +50,10 @@ function range(h, from, to) {
 // 2 h 15 / 45 min / 0 min
 function fmt(seconds) {
     const m = Math.round(seconds / 60);
-    if (m < 60) return `${m} min`;
-    return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+    if (m < 60) return tr('{n} min', { n: m });
+    return tr('{h} h {min}', { h: Math.floor(m / 60), min: String(m % 60).padStart(2, '0') });
 }
-const daysText = (n) => n === 0 ? 'No training' : (n === 1 ? '1 training day' : `${n} training days`);
+const daysText = (n) => n === 0 ? tr('No training') : trn(n, '1 training day', '{n} training days');
 
 let chartMode = 'days';
 
@@ -73,10 +74,10 @@ function renderTiles(h, today) {
     };
 
     const diff = Math.round(thisWeek.seconds / 60) - Math.round(lastWeek.seconds / 60);
-    let cmp = 'Same as last week', cls = '';
-    if (thisWeek.seconds === 0 && lastWeek.seconds === 0) cmp = 'No training yet';
-    else if (diff > 0) { cmp = `▲ ${fmt(diff * 60)} vs last week`; cls = 'up'; }
-    else if (diff < 0) { cmp = `▼ ${fmt(-diff * 60)} vs last week`; cls = 'down'; }
+    let cmp = tr('Same as last week'), cls = '';
+    if (thisWeek.seconds === 0 && lastWeek.seconds === 0) cmp = tr('No training yet');
+    else if (diff > 0) { cmp = '▲ ' + tr('{time} vs last week', { time: fmt(diff * 60) }); cls = 'up'; }
+    else if (diff < 0) { cmp = '▼ ' + tr('{time} vs last week', { time: fmt(-diff * 60) }); cls = 'down'; }
 
     set('st-week', fmt(thisWeek.seconds), cmp, cls);
     set('st-lastweek', fmt(lastWeek.seconds), daysText(lastWeek.days));
@@ -94,7 +95,7 @@ function renderChart(h, today) {
         const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         for (let i = 6; i >= 0; i--) {
             const d = addDays(today, -i);
-            bars.push({ minutes: Math.round((h[dayKey(d)] || 0) / 60), label: names[d.getDay()] });
+            bars.push({ minutes: Math.round((h[dayKey(d)] || 0) / 60), label: tr(names[d.getDay()]) });
         }
     } else {
         const monday = mondayOf(today);
@@ -108,7 +109,7 @@ function renderChart(h, today) {
     box.classList.toggle('weeks', chartMode === 'weeks');
     const empty = Object.keys(h).length === 0;
     if (empty) {
-        box.innerHTML = '<div class="stat-empty">No training recorded yet.<br>Training time is recorded from now on.</div>';
+        box.innerHTML = `<div class="stat-empty">${tr('No training recorded yet.')}<br>${tr('Training time is recorded from now on.')}</div>`;
     } else {
         const max = Math.max(1, ...bars.map(b => b.minutes));
         bars.forEach((b, i) => {
@@ -133,9 +134,9 @@ function renderChart(h, today) {
 
     if (chartMode === 'days') {
         const n = bars.filter(b => b.minutes > 0).length;
-        note.textContent = `Minutes per day · today highlighted · ${daysText(n).replace('No training', '0 training days')}`;
+        note.textContent = tr('Minutes per day · today highlighted') + ' · ' + trn(n, '1 training day', '{n} training days');
     } else {
-        note.textContent = 'Minutes per week, oldest left · this week highlighted';
+        note.textContent = tr('Minutes per week, oldest left · this week highlighted');
     }
 }
 

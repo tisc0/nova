@@ -2,6 +2,7 @@ import { SERVICE_UUID, UUID_S, UUID_N, UUID_W, SALT, MSG_DONE } from './constant
 import { log, showToast, MD5, clamp } from './utils.js';
 import { handleDone, handleBall, stopRun, isRunActive } from './runner.js';
 import { startSession } from './state.js'; // <--- ADDED IMPORT
+import { tr } from './i18n.js';
 
 export const bleState = {
     isConnected: false,
@@ -32,7 +33,7 @@ function describeProps(c) {
 export async function connectDevice() {
     if (bleState.connecting || bleState.isConnected) return;   // a second tap must not start a second search
     if (!navigator.bluetooth) {
-        showToast("Bluetooth is not available in this browser (on iPhone use Bluefy)");
+        showToast(tr("Bluetooth is not available in this browser (on iPhone use Bluefy)"));
         return;
     }
     setConnecting(true);
@@ -72,16 +73,16 @@ export async function connectDevice() {
         handshakeTimer = setTimeout(() => {
             if (bleState.isConnected) return;
             log("Handshake timeout");
-            failReason = "The robot did not answer - please try again";
+            failReason = tr("The robot did not answer - please try again");
             if (bleState.device && bleState.device.gatt.connected) bleState.device.gatt.disconnect();
             else { showToast(failReason); failReason = null; resetState(); setConnecting(false); }
         }, HANDSHAKE_TIMEOUT_MS);
     } catch(e) {
         log("Connect Error: " + e.message);
         // Closing the device chooser is not an error worth a message
-        if (e.name !== 'NotFoundError') showToast("Connection failed: " + e.message);
+        if (e.name !== 'NotFoundError') showToast(tr('Connection failed: {error}', { error: e.message }));
         if (bleState.device && bleState.device.gatt.connected) {
-            failReason = "Connection failed";
+            failReason = tr("Connection failed");
             bleState.device.gatt.disconnect();
         } else {
             resetState();
@@ -109,7 +110,7 @@ function onDisconnect() {
     clearTimeout(handshakeTimer); handshakeTimer = null;
 
     log("Disconnected");
-    showToast(failReason || "Disconnected");
+    showToast(failReason || tr("Disconnected"));
     failReason = null;
     // A countdown or drill cannot continue without the robot: don't leave the overlay hanging
     if (isRunActive()) stopRun();
@@ -170,7 +171,7 @@ function onNotify(e) {
         clearTimeout(handshakeTimer); handshakeTimer = null;
         startSession(); // <--- ADDED: Capture stats snapshot on connect
         log("Ready");
-        showToast("Connected");
+        showToast(tr("Connected"));
         document.dispatchEvent(new CustomEvent('connection-changed'));
     }
 

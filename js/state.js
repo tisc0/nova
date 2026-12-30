@@ -1,5 +1,6 @@
 import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS, MAX_COLLECTIONS } from './constants.js';
 import { showToast, nameError } from './utils.js';
+import { tr } from './i18n.js';
 import { clearHistory } from './stats.js';
 import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS, RECENT_ID, makeRecentCollection } from './migration.js';
 
@@ -141,6 +142,8 @@ export function levelFor(key) {
 export let currentCollectionId = null;
 export function setCurrentCollectionId(id) { currentCollectionId = id; }
 export function getCollection(id) { return collections.find(c => c.id === id); }
+// Name to show: the built-in collections are saved with their English name, own collections keep the name they got
+export function collectionName(col) { return col.type === 'user' ? col.name : tr(col.name); }
 
 // Drills of a collection in display order: [{key, name?}] (Nova drills have no stored name)
 export function collectionDrills(id) {
@@ -240,10 +243,10 @@ export function makeDrillKey(name) {
 export const COLLECTION_NAME_MAX = 30;
 export function validateCollectionName(name, exceptId = null) {
     name = (name || '').trim();
-    if (name.length > COLLECTION_NAME_MAX) return `Name too long (Max ${COLLECTION_NAME_MAX})`;
+    if (name.length > COLLECTION_NAME_MAX) return tr('Name too long (Max {max})', { max: COLLECTION_NAME_MAX });
     const err = nameError(name);
     if (err) return err;
-    if (collections.some(c => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())) return "Name already exists";
+    if (collections.some(c => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())) return tr("Name already exists");
     return null;
 }
 
@@ -263,7 +266,7 @@ export function reorderCollections(ids) {
 // Own collections only (Nova collections and Imported drills keep their names)
 export function renameCollection(id, name) {
     const col = getCollection(id);
-    if (!col || col.type !== 'user') return { error: "This collection cannot be renamed" };
+    if (!col || col.type !== 'user') return { error: tr("This collection cannot be renamed") };
     name = (name || '').trim();
     const err = validateCollectionName(name, id);
     if (err) return { error: err };
@@ -298,7 +301,7 @@ export function deleteCollection(id) {
 // Returns { collection } or { error }
 export function createCollection(name) {
     name = (name || '').trim();
-    if (collections.length >= MAX_COLLECTIONS) return { error: `Maximum ${MAX_COLLECTIONS} collections reached` };
+    if (collections.length >= MAX_COLLECTIONS) return { error: tr('Maximum {max} collections reached', { max: MAX_COLLECTIONS }) };
     const err = validateCollectionName(name);
     if (err) return { error: err };
     const col = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name, type: 'user', drills: [] };
@@ -365,7 +368,7 @@ export function resetStats() {
     appStats.balls = 0; appStats.drills = 0; appStats.seconds = 0;
     localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
     clearHistory();   // the weekly / monthly training history too
-    showToast("Statistics Reset");
+    showToast(tr("Statistics Reset"));
     document.dispatchEvent(new CustomEvent('stats-updated'));
 }
 
@@ -391,4 +394,11 @@ export function reverseCalculate(top, bot) {
 
 export function formatNameForKey(key) {
     return key.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
+
+// Name to show for a Nova drill. The strokes are translated one by one: "Push(B) Loop(F)".
+// CSV files always use the English name (formatNameForKey), so they can be exchanged between languages.
+export function novaDrillName(key) {
+    const name = formatNameForKey(key);
+    return name.includes('(') ? name.replace(/\w+\(\w\)/g, stroke => tr(stroke)) : tr(name);
 }

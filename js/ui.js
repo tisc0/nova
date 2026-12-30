@@ -4,6 +4,8 @@ import {
     currentCollectionId,
     collectionDrills,
     getCollection,
+    collectionName,
+    novaDrillName,
     makeDrillKey,
     findUserDrill,
     deleteDrill,
@@ -27,18 +29,19 @@ import { showToast, formatDuration, askText, playGoalChime, activeBalls, nameErr
 import { getRecentMax } from './state.js';
 import { openEditor } from './editor.js';
 import { makeSwipeable } from './swipe.js';
+import { tr, trn, locale } from './i18n.js';
 
 // --- Create a new drill in a collection ---
 window.handleCreateNewDrill = async (collectionId) => {
     const list = userCustomDrills[collectionId];
     if (!list) return;
     if (list.length >= 100) {
-        showToast("Collection is full (Max 100)");
+        showToast(tr('Collection is full (Max {max})', { max: 100 }));
         return;
     }
 
     const newName = await askText({
-        title: 'New drill', max: 25, ok: 'Create',
+        title: tr('New drill'), max: 25, ok: tr('Create'),
         validate: nameError
     });
     if (!newName) return;
@@ -58,7 +61,7 @@ window.handleCreateNewDrill = async (collectionId) => {
     saveDrillsToStorage();
 
     renderDrillButtons();
-    showToast(`Created ${newName}`);
+    showToast(tr('Created {name}', { name: newName }));
     openEditor(newKey);
 };
 
@@ -78,16 +81,16 @@ export function renderDrillButtons() {
             const nova = !item.key.startsWith('cust_');
             const label = nova ? formatDrillName(item.key) : item.name;
             const from = getCollection(item.from);
-            const sub = (from ? from.name + ' · ' : '') + whenPlayed(item.at);
+            const sub = (from ? collectionName(from) + ' · ' : '') + whenPlayed(item.at);
             createButton(container, item.key, label, false, col.id, { level: item.level, sub, levelTag: nova });
         });
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'recent-empty';
             empty.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
-                + '<b>No drills played yet</b><span></span>';
+                + `<b>${tr('No drills played yet')}</b><span></span>`;
             empty.querySelector('span').textContent =
-                `Drills you play appear here, newest on top. The last ${getRecentMax()} are kept (change it in Settings).`;
+                tr('Drills you play appear here, newest on top. The last {max} are kept (change it in Settings).', { max: getRecentMax() });
             container.appendChild(empty);
         }
         updateLastPlayedHighlight();
@@ -102,7 +105,7 @@ export function renderDrillButtons() {
     if (col.type !== 'nova') {
         const addBtn = document.createElement('button');
         addBtn.className = 'collection-add';
-        addBtn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> New drill';
+        addBtn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> ' + tr('New drill');
         addBtn.onclick = () => window.handleCreateNewDrill(col.id);
         container.appendChild(addBtn);
     }
@@ -122,12 +125,12 @@ export function updateLastPlayedHighlight() {
 // When a drill was played, for Last played drills: "today 18:05", "yesterday 19:12", "16 Dec"
 function whenPlayed(at) {
     const d = new Date(at), now = new Date();
-    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
     const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const diff = Math.round((day(now) - day(d)) / 86400000);
-    if (diff === 0) return 'today ' + time;
-    if (diff === 1) return 'yesterday ' + time;
-    return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    if (diff === 0) return tr('today {time}', { time });
+    if (diff === 1) return tr('yesterday {time}', { time });
+    return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
 // recent: { level, sub, levelTag } for an entry of Last played drills (own level, no reordering or swipe)
@@ -143,7 +146,7 @@ function createButton(container, key, label, allowSort, category, recent = null)
     balls.className = 'drill-balls';
     const n = currentDrills[key] ? activeBalls(currentDrills[key][lvl]) : 0;
     balls.textContent = n;
-    balls.title = `${n} ball${n === 1 ? '' : 's'}`;
+    balls.title = trn(n, '1 ball', '{n} balls');
     btn.appendChild(balls);
 
     const span = document.createElement('span');
@@ -176,7 +179,7 @@ function createButton(container, key, label, allowSort, category, recent = null)
         const grip = document.createElement('div');
         grip.className = 'drill-grab-handle';
         grip.innerHTML = '≡'; 
-        grip.title = "Drag to reorder";
+        grip.title = tr("Drag to reorder");
         
         handleDrag(grip, btn, container, '.btn-drill', () => handleReorder(container, category));
 
@@ -288,7 +291,7 @@ window.performDeleteDrill = () => {
     if (after) after();
     renderDrillButtons();
     document.dispatchEvent(new CustomEvent('drills-updated'));
-    showToast(`Deleted ${name}`);
+    showToast(tr('Deleted {name}', { name }));
 };
 
 function handleReorder(container, collectionId) {
@@ -328,13 +331,13 @@ export function updateDrillButtonStates() {
     if (btnConnect) {
         btnConnect.classList.toggle('connecting', !!bleState.connecting && !bleState.isConnected);
         if (bleState.isConnected) {
-            btnConnect.textContent = "Disconnect Nova S Pro";
+            btnConnect.textContent = tr("Disconnect Nova S Pro");
             btnConnect.classList.add('connected');
         } else if (bleState.connecting) {
-            btnConnect.textContent = "Connecting…";
+            btnConnect.textContent = tr("Connecting…");
             btnConnect.classList.remove('connected');
         } else {
-            btnConnect.textContent = "Connect to Nova S Pro";
+            btnConnect.textContent = tr("Connect to Nova S Pro");
             btnConnect.classList.remove('connected');
         }
     }
@@ -377,19 +380,19 @@ export function updateSessionCard() {
     const goal = goalMinutes * 60;
     const reached = goal > 0 && seconds >= goal;
 
-    document.getElementById('ses-balls').textContent = s.balls.toLocaleString();
-    document.getElementById('ses-drills').textContent = s.drills.toLocaleString();
+    document.getElementById('ses-balls').textContent = s.balls.toLocaleString(locale());
+    document.getElementById('ses-drills').textContent = s.drills.toLocaleString(locale());
     document.getElementById('ses-time').textContent = formatDuration(seconds * 1000);
 
     card.classList.toggle('has-goal', goal > 0);
     card.classList.toggle('goal-reached', reached);
-    document.getElementById('ses-goal').textContent = reached ? 'Goal reached \u2713' : `Goal ${formatDuration(goal * 1000)}`;
+    document.getElementById('ses-goal').textContent = reached ? tr('Goal reached') + ' \u2713' : tr('Goal {time}', { time: formatDuration(goal * 1000) });
     document.getElementById('ses-bar').style.width = (goal > 0 ? Math.min(100, seconds / goal * 100) : 0) + '%';
 
     if (reached && !goalSignalled) {
         goalSignalled = true;
         playGoalChime();
-        showToast('Session goal reached');
+        showToast(tr('Session goal reached'));
     } else if (!reached) {
         goalSignalled = false;
     }
@@ -399,7 +402,7 @@ export function updateStatsUI() {
     updateSessionCard();
     const el = document.getElementById('stats-display');
     // toLocaleString() adds the thousands separator of the user's language (12,430 or 12.430)
-    if(el) el.textContent = `Balls:\u00A0${appStats.balls.toLocaleString()} | Drills:\u00A0${appStats.drills.toLocaleString()} | Time:\u00A0${formatTrainingTime(appStats.seconds)}`;
+    if(el) el.textContent = `${tr('Balls:')}\u00A0${appStats.balls.toLocaleString(locale())} | ${tr('Drills:')}\u00A0${appStats.drills.toLocaleString(locale())} | ${tr('Time:')}\u00A0${formatTrainingTime(appStats.seconds)}`;
 }
 
 export function setTheme(themeName) {
@@ -416,7 +419,7 @@ export function markActiveTheme() {
 
 function formatDrillName(key) {
     if (key.startsWith('cust_')) return key; 
-    return key.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    return novaDrillName(key);
 }
 
 // --- NEW: About Modal Handlers ---
@@ -438,8 +441,8 @@ export function showSessionSummary() {
     const bVal = document.getElementById('sum-balls-val');
     const tVal = document.getElementById('sum-time-val'); // <--- NEW
     
-    if(dVal) dVal.textContent = summary.drills.toLocaleString();
-    if(bVal) bVal.textContent = summary.balls.toLocaleString();
+    if(dVal) dVal.textContent = summary.drills.toLocaleString(locale());
+    if(bVal) bVal.textContent = summary.balls.toLocaleString(locale());
     if(tVal) tVal.textContent = formatDuration(summary.duration); // <--- NEW
     
     const modal = document.getElementById('summary-modal');

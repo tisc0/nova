@@ -61,10 +61,12 @@ import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
 import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt, setMqttRemote, setMqttReport, sendTestReport, mqttRemoteOn, mqttReportOn } from './mqtt.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
+import { initLanguage, tr } from './i18n.js';
 
 // --- Initialization ---
 
 document.addEventListener('DOMContentLoaded', () => {
+    initLanguage();
     initData();
     initScreens();
     updateStatsUI();
@@ -165,12 +167,12 @@ window.toggleTestReps = () => {
 // Last played drills: how many are kept, and clearing the list
 window.stepRecentMax = (delta) => {
     const v = Math.max(0, Math.round((getRecentMax() + delta * 5) / 5) * 5);   // Off, 5, 10 … 50
-    document.getElementById('recent-max-value').textContent = setRecentMax(v) || 'Off';
+    document.getElementById('recent-max-value').textContent = setRecentMax(v) || tr('Off');
     renderAll();
 };
 window.clearRecent = () => document.getElementById('clear-recent-modal').classList.add('open');
 window.closeClearRecent = () => document.getElementById('clear-recent-modal').classList.remove('open');
-window.performClearRecent = () => { window.closeClearRecent(); clearRecent(); renderAll(); showToast('Last played drills cleared'); };
+window.performClearRecent = () => { window.closeClearRecent(); clearRecent(); renderAll(); showToast(tr('Last played drills cleared')); };
 
 window.stepCountdown = (delta) => {
     const v = setCountdownSeconds((countdownSeconds || 0) + delta);
@@ -229,7 +231,7 @@ window.stopRun = stopRun;
 
 window.handleDrillClick = (key, btn) => {
     if (!bleState.isConnected) {
-        showToast("Not connected - connect on the home screen");
+        showToast(tr("Not connected - connect on the home screen"));
         return;
     }
     commitRunInputs();   // empty or invalid Count / Time / Pause fields are corrected before the start
@@ -269,34 +271,34 @@ window.performDownload = async () => {
     const code = codeInput.value.trim().toUpperCase();
 
     if (!/^[A-Z0-9]{6}$/.test(code)) {
-        showToast("Invalid code: 6 letters or digits");
+        showToast(tr("Invalid code: 6 letters or digits"));
         return;
     }
 
     // Check capacity before calling server
     // UPDATED LIMIT: 100
     if (userCustomDrills[IMPORT_TARGET].length >= 100) {
-        showToast("Imported drills is full (Max 100) - delete some first");
+        showToast(tr('Imported drills is full (Max {max}) - delete some first', { max: 100 }));
         return;
     }
 
-    showToast("Searching...");
+    showToast(tr("Searching..."));
 
     try {
         const data = await downloadDrill(code);
         if (!data) {
-            showToast("Code not found");
+            showToast(tr("Code not found"));
             return;
         }
 
         // Shared data can be incomplete or come from older app versions: check and repair it
         const steps = sanitizeSteps(data.params);
         if (!steps) {
-            showToast("This shared drill is empty or invalid");
+            showToast(tr("This shared drill is empty or invalid"));
             return;
         }
 
-        let name = cleanName(data.name, 40) || 'Shared drill';
+        let name = cleanName(data.name, 40) || tr('Shared drill');
         // Check for duplicates in the specific target category
         const existingNames = userCustomDrills[IMPORT_TARGET].map(d => d.name);
         if (existingNames.includes(name)) {
@@ -319,11 +321,11 @@ window.performDownload = async () => {
         renderAll();
         window.closeDownloadModal();
 
-        showToast("Imported to Imported drills");
+        showToast(tr("Imported to Imported drills"));
         window.goHomeFromSettings();
 
     } catch (e) {
         console.error(e);
-        showToast("Download Error");
+        showToast(tr("Download Error"));
     }
 };

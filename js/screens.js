@@ -2,7 +2,7 @@
 import { handleDrag } from './reorder.js';
 import {
     collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
-    getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection,
+    getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection, collectionName,
     renameCollection, deleteCollection, reorderCollections, validateCollectionName, COLLECTION_NAME_MAX
 } from './state.js';
 import { MAX_COLLECTIONS, KEYS } from './constants.js';
@@ -14,6 +14,7 @@ import { makeSwipeable } from './swipe.js';
 import { renderStats } from './stats.js';
 import { updateRemoteUI } from './remote.js';
 import { updateMqttUI } from './mqtt.js';
+import { tr, trn } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,7 +42,7 @@ export function renderHome() {
 
         const name = document.createElement('span');
         name.className = 'collection-name';
-        name.textContent = col.name;
+        name.textContent = collectionName(col);
         row.appendChild(name);
 
         if (col.type === 'nova') {
@@ -55,7 +56,7 @@ export function renderHome() {
         const count = document.createElement('span');
         count.className = 'collection-count-pill';
         count.textContent = n;
-        count.title = n === 1 ? '1 drill' : `${n} drills`;
+        count.title = trn(n, '1 drill', '{n} drills');
         row.appendChild(count);
 
         row.dataset.id = col.id;
@@ -72,7 +73,7 @@ export function renderHome() {
         const grip = document.createElement('div');
         grip.className = 'drill-grab-handle collection-grip';
         grip.innerHTML = '≡';
-        grip.title = 'Drag to reorder';
+        grip.title = tr('Drag to reorder');
         grip.onclick = (e) => e.stopPropagation();
         handleDrag(grip, row, list, '.collection-row:not(.pinned)',
             () => reorderCollections([...list.querySelectorAll('.collection-row:not(.pinned)')].map(r => r.dataset.id)));
@@ -83,20 +84,20 @@ export function renderHome() {
     });
 
     const counter = $('collection-count');
-    if (counter) counter.textContent = `${collections.length} of ${MAX_COLLECTIONS}`;
+    if (counter) counter.textContent = tr('{n} of {max}', { n: collections.length, max: MAX_COLLECTIONS });
 }
 
 window.handleNewCollection = async () => {
     if (collections.length >= MAX_COLLECTIONS) {
-        showToast(`Maximum ${MAX_COLLECTIONS} collections reached`);
+        showToast(tr('Maximum {max} collections reached', { max: MAX_COLLECTIONS }));
         return;
     }
-    const name = await askText({ title: 'New collection', max: COLLECTION_NAME_MAX, ok: 'Create', validate: (t) => validateCollectionName(t) });
+    const name = await askText({ title: tr('New collection'), max: COLLECTION_NAME_MAX, ok: tr('Create'), validate: (t) => validateCollectionName(t) });
     if (name === null) return;
     const res = createCollection(name);
     if (res.error) { showToast(res.error); return; }
     renderHome();
-    showToast(`Created ${res.collection.name}`);
+    showToast(tr('Created {name}', { name: res.collection.name }));
 };
 
 // --- Navigation ---
@@ -123,13 +124,13 @@ export function openCollection(id, push = true) {
     const alreadyThere = currentCollectionId === id;
     setCurrentCollectionId(id);
 
-    $('collection-title').textContent = col.name;
+    $('collection-title').textContent = collectionName(col);
     $('collection-title').classList.toggle('editable', col.type === 'user');
     $('collection-hint').textContent = col.type === 'user'
-        ? 'Long press a drill to edit it. Swipe left to delete.'
+        ? tr('Long press a drill to edit it. Swipe left to delete.')
         : col.type === 'recent'
-            ? 'Newest on top. Long press a drill to edit it: changes go to the drill in its own collection.'
-            : 'Long press a drill to edit it.';
+            ? tr('Newest on top. Long press a drill to edit it: changes go to the drill in its own collection.')
+            : tr('Long press a drill to edit it.');
     $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
     $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
     // Only own collections can be renamed (delete: swipe on the home screen)
@@ -154,12 +155,12 @@ export function openCollection(id, push = true) {
 window.handleRenameCollection = async () => {
     const col = getCollection(currentCollectionId);
     if (!col || col.type !== 'user') return;
-    const name = await askText({ title: 'Rename collection', value: col.name, max: COLLECTION_NAME_MAX, ok: 'Rename', validate: (t) => validateCollectionName(t, col.id) });
+    const name = await askText({ title: tr('Rename collection'), value: col.name, max: COLLECTION_NAME_MAX, ok: tr('Rename'), validate: (t) => validateCollectionName(t, col.id) });
     if (name === null || name === col.name) return;
     const res = renameCollection(col.id, name);
     if (res.error) { showToast(res.error); return; }
     $('collection-title').textContent = res.collection.name;
-    showToast("Renamed");
+    showToast(tr("Renamed"));
 };
 
 let pendingDeleteId = null;
@@ -172,8 +173,8 @@ function askDeleteCollection(id) {
     const n = collectionDrills(col.id).length;
     $('delete-coll-name').textContent = col.name;
     $('delete-coll-info').textContent = n === 0
-        ? 'This collection is empty.'
-        : (n === 1 ? 'Its 1 drill will be deleted as well.' : `All ${n} drills in it will be deleted as well.`);
+        ? tr('This collection is empty.')
+        : trn(n, 'Its 1 drill will be deleted as well.', 'All {n} drills in it will be deleted as well.');
     $('delete-collection-modal').classList.add('open');
 }
 
@@ -192,7 +193,7 @@ window.performDeleteCollection = () => {
     const wasOpen = currentCollectionId === col.id;
     if (!deleteCollection(col.id)) return;
     if (wasOpen) window.goHome(); else renderHome();
-    showToast(`Deleted ${name}`);
+    showToast(tr('Deleted {name}', { name }));
 };
 
 // --- Settings screen (opened with the ☰ button on the home screen) ---
@@ -200,7 +201,7 @@ window.performDeleteCollection = () => {
 export function openSettings(push = true) {
     $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
     $('countdown-value').textContent = countdownSeconds;
-    $('recent-max-value').textContent = getRecentMax() || 'Off';
+    $('recent-max-value').textContent = getRecentMax() || tr('Off');
     $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
     updateRemoteUI();
     updateMqttUI();

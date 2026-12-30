@@ -15,6 +15,7 @@ import {
 } from './state.js';
 import { sanitizeBall, sanitizeSteps, cleanName } from './validate.js';
 import { showToast, activeBalls } from './utils.js';
+import { tr, trn } from './i18n.js';
 
 const HEADER = "Collection;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps;Active;Scatter;Random";
 const NOVA_IDS = ['basic', 'combined', 'complex'];
@@ -35,6 +36,16 @@ function resolveSet(raw) {
     if (up === 'A' || up === 'B' || up === 'C') return { name: `Custom ${up}` };
     if (NOVA_IDS.includes(t.toLowerCase())) return { novaId: t.toLowerCase() };
     return { name: cleanName(t, 30) };
+}
+
+function skipReasons(r) {
+    const why = [];
+    if (r.dup) why.push(tr('{n} already there', { n: r.dup }));
+    if (r.full) why.push(tr('{n} collection full', { n: r.full }));
+    if (r.noCollection) why.push(tr('{n} no room for new collection', { n: r.noCollection }));
+    if (r.unknownNova) why.push(tr('{n} unknown Nova drill', { n: r.unknownNova }));
+    if (r.bad) why.push(tr('{n} invalid', { n: r.bad }));
+    return why;
 }
 
 export function importCollectionsCsv(csvText) {
@@ -137,37 +148,26 @@ export function importCollectionsCsv(csvText) {
 
         const skipped = r.dup + r.full + r.noCollection + r.unknownNova + r.bad;
         if (r.added + r.updated + r.newCollections === 0) {
-            if (skipped === 0 && r.same === 0) { showToast("Nothing to import"); return false; }
+            if (skipped === 0 && r.same === 0) { showToast(tr("Nothing to import")); return false; }
             // everything in the file was already there
-            const why = [];
-            if (r.same) why.push(`${r.same} Nova drill${r.same === 1 ? '' : 's'} unchanged`);
-            if (r.dup) why.push(`${r.dup} already there`);
-            if (r.full) why.push(`${r.full} collection full`);
-            if (r.noCollection) why.push(`${r.noCollection} no room for new collection`);
-            if (r.unknownNova) why.push(`${r.unknownNova} unknown Nova drill`);
-            if (r.bad) why.push(`${r.bad} invalid`);
-            showToast(`Nothing changed\n${why.join(', ')}`);
-                    return true;
+            const why = skipReasons(r);
+            if (r.same) why.unshift(trn(r.same, '1 Nova drill unchanged', '{n} Nova drills unchanged'));
+            showToast(tr('Nothing changed') + '\n' + why.join(', '));
+            return true;
         }
 
-        let msg = `Imported ${r.added} drill${r.added === 1 ? '' : 's'}`;
-        if (r.newCollections) msg += `, ${r.newCollections} new collection${r.newCollections === 1 ? '' : 's'}`;
-        if (r.updated) msg += `, ${r.updated} Nova drill${r.updated === 1 ? '' : 's'} updated`;
-        if (skipped) {
-            const why = [];
-            if (r.dup) why.push(`${r.dup} already there`);
-            if (r.full) why.push(`${r.full} collection full`);
-            if (r.noCollection) why.push(`${r.noCollection} no room for new collection`);
-            if (r.unknownNova) why.push(`${r.unknownNova} unknown Nova drill`);
-            if (r.bad) why.push(`${r.bad} invalid`);
-            msg += `\nSkipped ${skipped}: ${why.join(', ')}`;
-        }
-        if (r.long) msg += `\n${r.long} drill${r.long === 1 ? ' has' : 's have'} more than ${MAX_BALLS} balls: shorten ${r.long === 1 ? 'it' : 'them'} in the editor before playing`;
+        const done = [trn(r.added, 'Imported 1 drill', 'Imported {n} drills')];
+        if (r.newCollections) done.push(trn(r.newCollections, '1 new collection', '{n} new collections'));
+        if (r.updated) done.push(trn(r.updated, '1 Nova drill updated', '{n} Nova drills updated'));
+        let msg = done.join(', ');
+        if (skipped) msg += '\n' + tr('Skipped {n}: {why}', { n: skipped, why: skipReasons(r).join(', ') });
+        if (r.long) msg += '\n' + trn(r.long, '1 drill has more than {max} balls: shorten it in the editor before playing',
+            '{n} drills have more than {max} balls: shorten them in the editor before playing', { max: MAX_BALLS });
         showToast(msg);
             return true;
     } catch (e) {
         console.error(e);
-        showToast("Import Failed");
+        showToast(tr("Import Failed"));
         return false;
     }
 }
@@ -211,10 +211,11 @@ export function exportCollectionsCsv(onlyId = null) {
         }
     });
 
-    if (onlyId && csv === HEADER + "\n") { showToast("Nothing to share: collection is empty"); return; }
+    if (onlyId && csv === HEADER + "\n") { showToast(tr("Nothing to share: collection is empty")); return; }
     if (onlyId) {
         const long = collectionDrills(onlyId).filter(({ key }) => currentDrills[key] && activeBalls(currentDrills[key][1]) > MAX_BALLS).length;
-        if (long) showToast(`${long} drill${long === 1 ? ' has' : 's have'} more than ${MAX_BALLS} balls and will not play on the robot until shortened`);
+        if (long) showToast(trn(long, '1 drill has more than {max} balls and will not play on the robot until shortened',
+            '{n} drills have more than {max} balls and will not play on the robot until shortened', { max: MAX_BALLS }));
     }
 
     const only = onlyId ? getCollection(onlyId) : null;
@@ -247,5 +248,5 @@ async function deliverCsv(csv, filename, preferShare) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    if (IS_IOS) showToast("If nothing happened: this browser cannot save files");
+    if (IS_IOS) showToast(tr("If nothing happened: this browser cannot save files"));
 }

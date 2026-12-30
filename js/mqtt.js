@@ -9,6 +9,7 @@ import { remoteButton, remotePause, remoteResume, remoteStop } from './runner.js
 import { showToast, log } from './utils.js';
 import { appStats } from './state.js';
 import { bleState } from './bluetooth.js';
+import { tr, trn, locale } from './i18n.js';
 
 const DEFAULTS = {
     on: false, url: '', user: '', pass: '', topic: 'nova/remote',
@@ -57,9 +58,9 @@ function sendSubscribe() { send(packet(0x82, [0, 1, ...str(cfg.topic.trim()), 0]
 // Publish with QoS 1: resolves when the broker confirms (PUBACK)
 function publish(topic, text) {
     return new Promise((ok, fail) => {
-        if (!ws || ws.readyState !== 1 || status.state !== 'connected') { fail(new Error('not connected')); return; }
+        if (!ws || ws.readyState !== 1 || status.state !== 'connected') { fail(new Error(tr('not connected'))); return; }
         const id = nextId; nextId = nextId >= 65535 ? 1 : nextId + 1;
-        const timer = setTimeout(() => { pending.delete(id); fail(new Error('no answer')); }, ACK_MS);
+        const timer = setTimeout(() => { pending.delete(id); fail(new Error(tr('no answer'))); }, ACK_MS);
         pending.set(id, { ok, fail, timer });
         send(packet(0x32, [...str(topic), id >> 8, id & 255, ...enc.encode(text)]));
     });
@@ -84,12 +85,12 @@ function onData(ev) {
 function handle(head, body) {
     const type = head >> 4;
     if (type === 2) {                              // CONNACK
-        if (body[1] !== 0) { fail('Broker refused: ' + (CONNACK_ERR[body[1]] || 'code ' + body[1]) + '.'); return; }
+        if (body[1] !== 0) { fail(tr('Broker refused: {reason}.', { reason: CONNACK_ERR[body[1]] ? tr(CONNACK_ERR[body[1]]) : tr('code {n}', { n: body[1] }) })); return; }
         clearInterval(pingTimer); pingTimer = setInterval(() => send(new Uint8Array([0xc0, 0])), PING_MS);
         if (cfg.remote) { dbg('connected, subscribing to ' + cfg.topic); sendSubscribe(); }
         else { dbg('connected'); ready(); }
     } else if (type === 9) {                       // SUBACK
-        if (body[2] === 0x80) { fail('Broker refused the topic.'); return; }
+        if (body[2] === 0x80) { fail(tr('Broker refused the topic.')); return; }
         ready();
     } else if (type === 4) {                       // PUBACK
         const id = (body[0] << 8) | body[1], p = pending.get(id);
@@ -120,45 +121,45 @@ function actionOf(text) {
 function onMessage(text) {
     const a = actionOf(text);
     let done = '';
-    if (a === 'pause' && remotePause()) done = 'Paused';
-    else if (a === 'resume' && remoteResume()) done = 'Resumed';
-    else if (a === 'stop' && remoteStop()) done = 'Stopped';
+    if (a === 'pause' && remotePause()) done = 'Paused by MQTT';
+    else if (a === 'resume' && remoteResume()) done = 'Resumed by MQTT';
+    else if (a === 'stop' && remoteStop()) done = 'Stopped by MQTT';
     else if (a === 'toggle') {
         const r = remoteButton();
-        done = r === 'paused' ? 'Paused' : r === 'resumed' ? 'Resumed' : r === 'skipped' ? 'Countdown skipped' : '';
+        done = r === 'paused' ? 'Paused by MQTT' : r === 'resumed' ? 'Resumed by MQTT' : r === 'skipped' ? 'Countdown skipped by MQTT' : '';
     }
-    if (done) showToast(done + ' by MQTT');
-    const time = new Date().toLocaleTimeString();
+    if (done) showToast(tr(done));
+    const time = new Date().toLocaleTimeString(locale());
     const shown = text.length > 30 ? text.slice(0, 30) + '…' : text;
-    lastMsg = 'Last message: ' + shown + ' at ' + time + (a ? (done ? '' : ' (nothing to do)') : ' (no action)');
+    lastMsg = tr('Last message: {text} at {time}', { text: shown, time }) + (a ? (done ? '' : ' ' + tr('(nothing to do)')) : ' ' + tr('(no action)'));
     dbg('message "' + text + '" -> ' + (a || 'no action') + (done ? ', ' + done : ''));
-    setStatus('connected', 'Connected', idleText());
+    setStatus('connected', tr('Connected'), idleText());
 }
 
 // --- Connection ---
 export function urlProblem(url) {
     const u = (url || '').trim();
-    if (!u) return 'Enter the broker address, for example wss://test.mosquitto.org:8081';
-    if (/^ws:\/\//i.test(u) && location.protocol === 'https:') return 'Use wss:// here. Plain ws:// is blocked by the browser on this https page.';
-    if (!/^wss?:\/\/[^\s/]+/i.test(u)) return 'The address has to start with wss://';
+    if (!u) return tr('Enter the broker address, for example wss://test.mosquitto.org:8081');
+    if (/^ws:\/\//i.test(u) && location.protocol === 'https:') return tr('Use wss:// here. Plain ws:// is blocked by the browser on this https page.');
+    if (!/^wss?:\/\/[^\s/]+/i.test(u)) return tr('The address has to start with wss://');
     return '';
 }
 
 function idleText() {
-    return lastMsg || (cfg.remote ? 'Listening to ' + cfg.topic : 'Ready to send session reports');
+    return lastMsg || (cfg.remote ? tr('Listening to {topic}', { topic: cfg.topic }) : tr('Ready to send session reports'));
 }
 function ready() {
-    setStatus('connected', 'Connected', idleText());
+    setStatus('connected', tr('Connected'), idleText());
     flushReports();
 }
 
 function setStatus(state, text, sub) { status = { state, text, sub }; updateMqttUI(); }
-function fail(msg) { dbg(msg); close(); setStatus('error', 'Cannot connect', msg + ' Trying again every 5 seconds.'); retry(); }
+function fail(msg) { dbg(msg); close(); setStatus('error', tr('Cannot connect'), msg + ' ' + tr('Trying again every 5 seconds.')); retry(); }
 function retry() { clearTimeout(retryTimer); if (cfg.on) retryTimer = setTimeout(connect, RETRY_MS); }
 
 function close() {
     clearInterval(pingTimer); pingTimer = null;
-    for (const [id, p] of pending) { clearTimeout(p.timer); p.fail(new Error('connection closed')); pending.delete(id); }
+    for (const [id, p] of pending) { clearTimeout(p.timer); p.fail(new Error(tr('connection closed'))); pending.delete(id); }
     if (ws) {
         ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null;
         try { if (ws.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) { /* closed */ }
@@ -170,18 +171,18 @@ function close() {
 function connect() {
     close(); clearTimeout(retryTimer);
     if (!cfg.on || (!cfg.remote && !cfg.report)) { setStatus('off', '', ''); return; }
-    const problem = urlProblem(cfg.url) || (cfg.remote && !cfg.topic.trim() ? 'Enter a topic for the remote control.' : '');
-    if (problem) { setStatus('error', 'Not connected', problem); return; }
-    setStatus('connecting', 'Connecting…', cfg.url.trim());
+    const problem = urlProblem(cfg.url) || (cfg.remote && !cfg.topic.trim() ? tr('Enter a topic for the remote control.') : '');
+    if (problem) { setStatus('error', tr('Not connected'), problem); return; }
+    setStatus('connecting', tr('Connecting…'), cfg.url.trim());
     dbg('connecting to ' + cfg.url.trim());
     try {
         ws = new WebSocket(cfg.url.trim(), ['mqtt']);
-    } catch (e) { fail('Wrong address.'); return; }
+    } catch (e) { fail(tr('Wrong address.')); return; }
     ws.binaryType = 'arraybuffer';
     ws.onopen = sendConnect;
     ws.onmessage = onData;
-    ws.onerror = () => fail('The broker did not answer.');
-    ws.onclose = () => fail('Connection closed.');
+    ws.onerror = () => fail(tr('The broker did not answer.'));
+    ws.onclose = () => fail(tr('Connection closed.'));
 }
 
 // --- Settings screen ---
@@ -216,8 +217,8 @@ export function updateMqttUI() {
     const swP = document.getElementById('switch-mqtt-report');
     if (swP) swP.classList.toggle('on', cfg.report);
     const sum = document.getElementById('mqtt-remote-sum');
-    if (sum) sum.textContent = (cfg.topic.trim() || '(no topic)') + ' · ' +
-        (['pause', 'resume', 'stop', 'toggle'].map(a => (cfg[a] || '').trim()).filter(Boolean).join(', ') || 'no texts');
+    if (sum) sum.textContent = (cfg.topic.trim() || tr('(no topic)')) + ' · ' +
+        (['pause', 'resume', 'stop', 'toggle'].map(a => (cfg[a] || '').trim()).filter(Boolean).join(', ') || tr('no texts'));
     updateReportUI();
     for (const f of ['url', 'user', 'pass', 'topic', 'reportTopic', 'pause', 'resume', 'stop', 'toggle']) {
         const el = document.getElementById('mqtt-' + f);
@@ -226,14 +227,14 @@ export function updateMqttUI() {
     const dot = document.getElementById('mqtt-dot');
     dot.className = 'mqtt-dot ' + status.state;
     const title = document.getElementById('mqtt-title');
-    title.textContent = status.text || 'Not connected';
+    title.textContent = status.text || tr('Not connected');
     title.classList.toggle('bad', status.state === 'error');
     document.getElementById('mqtt-sub').textContent = status.sub;
     const problem = cfg.on ? urlProblem(cfg.url) : '';
     const url = document.getElementById('mqtt-url');
     url.classList.toggle('bad', !!problem && !!cfg.url.trim());
     const hint = document.getElementById('mqtt-url-hint');
-    hint.textContent = problem && cfg.url.trim() ? problem : 'Secure WebSocket address of the broker, starting with wss://';
+    hint.textContent = problem && cfg.url.trim() ? problem : tr('Secure WebSocket address of the broker, starting with wss://');
     hint.classList.toggle('bad', !!problem && !!cfg.url.trim());
 }
 
@@ -292,10 +293,11 @@ function finishSession() {
     saveJSON(KEYS.mqttQueue, q);
     dbg('session report: ' + balls + ' balls, ' + training_s + ' s');
     if (cfg.on && status.state === 'connected') flushReports(true);
-    else { showToast('Session report kept\nSent with the next connection'); updateMqttUI(); }
+    else { showToast(tr('Session report kept\nSent with the next connection')); updateMqttUI(); }
 }
 
-function minutes(s) { return Math.round(s / 60) + ' min'; }
+function minutes(s) { return tr('{n} min', { n: Math.round(s / 60) }); }
+function reportText(r, sep) { return trn(r.balls, '1 ball', '{n} balls') + sep + tr('{time} training', { time: minutes(r.training_s) }); }
 
 // Send the waiting reports, oldest first; each one is removed only when the broker confirmed it
 async function flushReports(fromDisconnect = false) {
@@ -314,20 +316,20 @@ async function flushReports(fromDisconnect = false) {
         }
     } catch (e) {
         dbg('report not sent: ' + e.message);
-        if (fromDisconnect) showToast('Session report kept\nSent with the next connection');
+        if (fromDisconnect) showToast(tr('Session report kept\nSent with the next connection'));
     }
     flushing = false;
-    if (sent === 1 && lastSent) showToast('Session report sent\n' + lastSent.balls + ' balls · ' + minutes(lastSent.training_s) + ' training');
-    else if (sent > 1) showToast(sent + ' session reports sent');
+    if (sent === 1 && lastSent) showToast(tr('Session report sent') + '\n' + reportText(lastSent, ' · '));
+    else if (sent > 1) showToast(tr('{n} session reports sent', { n: sent }));
     updateMqttUI();
 }
 
 export async function sendTestReport() {
-    if (!(cfg.on && status.state === 'connected')) { showToast('Not connected to the broker'); return; }
+    if (!(cfg.on && status.state === 'connected')) { showToast(tr('Not connected to the broker')); return; }
     try {
         await publish(cfg.reportTopic.trim() || DEFAULTS.reportTopic, JSON.stringify({ balls: 0, training_s: 0, start: isoLocal(new Date()), test: true }));
-        showToast('Test report sent to ' + (cfg.reportTopic.trim() || DEFAULTS.reportTopic));
-    } catch (e) { showToast('Test report not sent: ' + e.message); }
+        showToast(tr('Test report sent to {topic}', { topic: cfg.reportTopic.trim() || DEFAULTS.reportTopic }));
+    } catch (e) { showToast(tr('Test report not sent: {error}', { error: e.message })); }
 }
 
 function updateReportUI() {
@@ -337,17 +339,17 @@ function updateReportUI() {
     const icon = document.getElementById('report-icon'), title = document.getElementById('report-title'), sub = document.getElementById('report-sub');
     if (q.length) {
         icon.className = 'report-icon waiting';
-        title.textContent = q.length === 1 ? '1 report waiting' : q.length + ' reports waiting';
-        sub.textContent = 'Sent when the broker is reached';
+        title.textContent = trn(q.length, '1 report waiting', '{n} reports waiting');
+        sub.textContent = tr('Sent when the broker is reached');
     } else if (last) {
         icon.className = 'report-icon sent';
-        title.textContent = 'Last report sent';
+        title.textContent = tr('Last report sent');
         const d = new Date(last.at), today = new Date().toDateString() === d.toDateString();
-        const when = (today ? 'Today ' : d.toLocaleDateString() + ' ') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        sub.textContent = when + ': ' + last.balls + ' balls, ' + minutes(last.training_s) + ' training';
+        const when = (today ? tr('Today') + ' ' : d.toLocaleDateString(locale()) + ' ') + d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+        sub.textContent = when + ': ' + reportText(last, ', ');
     } else {
         icon.className = 'report-icon';
-        title.textContent = 'No report sent yet';
-        sub.textContent = cfg.report ? 'Sent when you disconnect the robot' : 'Switch on to send reports';
+        title.textContent = tr('No report sent yet');
+        sub.textContent = cfg.report ? tr('Sent when you disconnect the robot') : tr('Switch on to send reports');
     }
 }

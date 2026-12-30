@@ -6,6 +6,7 @@
 import { KEYS } from './constants.js';
 import { remoteButton, remoteStop, isRunActive } from './runner.js';
 import { showToast } from './utils.js';
+import { tr } from './i18n.js';
 
 const REMOTE_KEYS = ['F9', 'MediaPlayPause'];
 const REMOTE_KEYCODES = [120, 179];   // F9, MediaPlayPause (for browsers that leave e.key empty)
@@ -41,12 +42,12 @@ function onKey(e) {
     lastPress = now;
     if (quick) {
         lastPress = 0;                            // a third quick press starts again
-        if (remoteStop()) showToast('Stopped by remote');
+        if (remoteStop()) showToast(tr('Stopped by remote'));
         return;
     }
     const what = remoteButton();
-    if (what === 'paused') showToast('Paused by remote');
-    else if (what === 'resumed') showToast('Resumed by remote');
+    if (what === 'paused') showToast(tr('Paused by remote'));
+    else if (what === 'resumed') showToast(tr('Resumed by remote'));
 }
 
 export function updateRemoteUI() {
