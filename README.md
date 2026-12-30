@@ -178,6 +178,18 @@ Open **Settings → Statistics** to see how much you have trained. It works with
   * Only the time a drill is really running counts: no countdown, no pause, no test drill. Weeks start on Monday.
   * The history is saved on the device (in the browser) and starts with this version, so earlier training does not appear. **Reset statistics** and **Factory reset** delete it.
 
+## Languages
+
+Nova is available in English and French. It starts in the language of your browser; change it under **Settings → Language**. The names of your own drills and collections are never translated, and CSV files are the same in every language.
+
+**Add a language:**
+
+  1. Copy `js/lang/fr.js` (for example to `js/lang/de.js`) and translate the texts on the right. The English text on the left is the key and stays as it is.
+  2. Add the language to `LANGUAGES` in `js/i18n.js`.
+  3. Add the new file to `APP_SHELL` in `service-worker.js`, so it works offline too.
+
+A text without a translation is shown in English and reported in the browser console.
+
 ## CSV format
 
 Collections can be exported and imported as CSV, one row per ball. Rows with the same ball number are variants of one step.
