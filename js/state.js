@@ -1,5 +1,5 @@
 import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS, MAX_COLLECTIONS } from './constants.js';
-import { showToast } from './utils.js';
+import { showToast, nameError } from './utils.js';
 import { clearHistory } from './stats.js';
 import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS, RECENT_ID, makeRecentCollection } from './migration.js';
 
@@ -240,9 +240,9 @@ export function makeDrillKey(name) {
 export const COLLECTION_NAME_MAX = 30;
 export function validateCollectionName(name, exceptId = null) {
     name = (name || '').trim();
-    if (!name) return "Enter a name";
     if (name.length > COLLECTION_NAME_MAX) return `Name too long (Max ${COLLECTION_NAME_MAX})`;
-    if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(name)) return "Invalid characters";
+    const err = nameError(name);
+    if (err) return err;
     if (collections.some(c => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())) return "Name already exists";
     return null;
 }

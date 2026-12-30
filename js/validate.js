@@ -72,7 +72,7 @@ export function hasActiveBall(steps) {
     return !!steps && steps.some(st => st.some(b => b[6] !== 0));
 }
 
-// Quotes and backslashes would break element lookups by key, everything else is shown as plain text
+// Double quotes and backslashes would break element lookups by key, everything else is shown as plain text
 export function cleanName(name, max) {
-    return String(name ?? '').replace(/["'`\\]/g, '').replace(/\s+/g, ' ').trim().substring(0, max);
+    return String(name ?? '').replace(/["`\\]/g, '').replace(/\s+/g, ' ').trim().substring(0, max);
 }

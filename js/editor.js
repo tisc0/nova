@@ -1,7 +1,7 @@
 import { renameRecentKey, currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
 import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION, MAX_BALLS, KEYS } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
-import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
+import { showToast, clamp, toggleBodyScroll, askText, nameError, stripNameChars } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
 import { startTestRun, startTestBall } from './runner.js';
 import { askDeleteDrill } from './ui.js';
@@ -468,7 +468,7 @@ function renderSaveAsList() {
 // Suggested name for "Save As": the current drill name plus a free number ("Spin Loop" -> "Spin Loop 1")
 function suggestCopyName() {
     const el = document.getElementById('editor-drill-name');
-    let base = (el ? el.textContent : '').replace(/[^a-zA-Z0-9.\-#\[\]><\+\)\( ]/g, '').trim().replace(/ \d+$/, '');
+    let base = stripNameChars(el ? el.textContent : '').trim().replace(/ \d+$/, '');
     if (!base) base = 'New Drill';
     const used = new Set();
     Object.values(userCustomDrills).forEach(list => list.forEach(d => used.add(d.name.toLowerCase())));
@@ -506,9 +506,9 @@ window.closeSaveAsModal = () => {
 
 window.performSaveAs = () => {
     const newName = document.getElementById('save-name').value.trim();
-    if(!newName) { showToast("Enter a name"); return; }
+    const err = nameError(newName);
+    if (err) { showToast(err); return; }
     if (newName.length > 40) { showToast("Name too long"); return; }
-    if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(newName)) { showToast("Invalid characters"); return; }
 
     const targetCat = selectedSaveCat;
     const target = getCollection(targetCat);
@@ -556,7 +556,7 @@ window.handleRenameDrill = async () => {
     
     const newName = await askText({
         title: 'Rename drill', value: currentName, max: 40, ok: 'Rename',
-        validate: (t) => !t ? 'Enter a name' : (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(t) ? 'Invalid characters' : null)
+        validate: nameError
     });
     if (!newName || newName === currentName) return;
 

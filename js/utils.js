@@ -36,6 +36,14 @@ export function showToast(text) {
     }
 }
 
+// Names of drills and collections: letters of any language, digits and a few signs
+const NOT_IN_NAMES = /[^\p{L}\p{M}\p{N}.\-#\[\]><+)('’ ]/gu;
+export function stripNameChars(name) { return name.replace(NOT_IN_NAMES, ''); }
+export function nameError(name) {
+    if (!name) return 'Enter a name';
+    return stripNameChars(name) !== name ? 'Invalid characters' : null;
+}
+
 export function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
 }

@@ -218,7 +218,7 @@ export function exportCollectionsCsv(onlyId = null) {
     }
 
     const only = onlyId ? getCollection(onlyId) : null;
-    const filename = only ? `nova_${only.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}.csv` : "nova_collections.csv";
+    const filename = only ? `nova_${only.name.replace(/[^\p{L}\p{M}\p{N}._-]+/gu, '_')}.csv` : "nova_collections.csv";
     // On phones/tablets both a single collection and the full backup open the share sheet (save to Files,
     // send by mail, messenger...). On a computer the file is simply downloaded.
     deliverCsv(csv, filename, true);

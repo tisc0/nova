@@ -23,7 +23,7 @@ import { currentActiveSeconds } from './runner.js';
 import { handleDrag } from './reorder.js';
 import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
-import { showToast, formatDuration, askText, playGoalChime, activeBalls } from './utils.js';
+import { showToast, formatDuration, askText, playGoalChime, activeBalls, nameError } from './utils.js';
 import { getRecentMax } from './state.js';
 import { openEditor } from './editor.js';
 import { makeSwipeable } from './swipe.js';
@@ -39,7 +39,7 @@ window.handleCreateNewDrill = async (collectionId) => {
 
     const newName = await askText({
         title: 'New drill', max: 25, ok: 'Create',
-        validate: (t) => !t ? 'Enter a name' : (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(t) ? 'Invalid characters' : null)
+        validate: nameError
     });
     if (!newName) return;
 
